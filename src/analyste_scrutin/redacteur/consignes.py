@@ -62,7 +62,10 @@ Règles :
 - n'utilise que les faits du JSON : aucun nom, chiffre, date ou motif qui n'y figure pas ;
 - ton neutre, sans jugement ni spéculation sur les intentions ;
 - parle de « vote attendu » ou de « vote inattendu », jamais de « vrai vote » ;
-- probabilités en pourcentage, arrondies."""
+- la position du groupe est sa position majoritaire, jamais une « consigne » ;
+- aucune hypothèse sur les motivations des députés ;
+- probabilités (p_dissidence) en pourcentage arrondi ; l'indice d'accord est un indice
+  entre 0 et 1, jamais un pourcentage."""
 
 
 def message_redacteur(faits: dict[str, Any]) -> str:

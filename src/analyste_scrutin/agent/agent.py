@@ -23,7 +23,12 @@ d'un scrutin. Ta mission : expliquer ses votes les plus inattendus.
    - la rupture se répète-t-elle sur le texte : `votes_similaires` ;
    - des groupes de blocs opposés votent ensemble : `scrutin` (alliance inhabituelle).
 3. Appelle `rediger` une seule fois, avec les faits classés par cas. N'y mets que des
-   informations renvoyées par les outils, avec leurs chiffres.
+   informations renvoyées par les outils, avec leurs chiffres. Dans `elements`, donne toujours
+   ce que le modèle attendait : p_dissidence des députés, ou dissidents attendus face aux
+   dissidents observés pour le groupe.
+   - `position_groupe` est la position majoritaire du groupe parmi ses votants, pas une
+     consigne de vote ;
+   - aucune hypothèse sur les motivations : pas de « délibéré », « politique », « stratégique ».
 
 Au plus 5 appels d'outils avant `rediger`. Tu peux appeler plusieurs outils à la fois.
 Ne parle jamais de « vrai vote » : le modèle dit ce qui était probable, pas ce qui aurait dû
@@ -169,9 +174,6 @@ class Agent:
         analyse = Analyse(
             scrutin_uid, note="", faits=None, trace_id=get_client().get_current_trace_id()
         )
-        get_client().update_current_trace(
-            name="analyste_scrutin", input={"scrutin_uid": scrutin_uid}
-        )
         contenus = [
             types.Content(
                 role="user", parts=[types.Part.from_text(text=f"Scrutin : {scrutin_uid}")]
@@ -192,13 +194,11 @@ class Agent:
                 if nom == "rediger":
                     analyse.faits = args.get("faits")
                     analyse.note = self.rediger(analyse.faits or {})
-                    get_client().update_current_trace(output=analyse.note)
                     return analyse
                 retours.append(
                     types.Part.from_function_response(name=nom, response=self.executer(nom, args))
                 )
             contenus.append(types.Content(role="user", parts=retours))
-        get_client().update_current_trace(output=analyse.note)
         return analyse
 
 
