@@ -63,8 +63,12 @@ def test_xgb_apprend_et_calibre() -> None:
         "max_depth": 3,
         "early_stopping_rounds": 20,
     }
-    p = entrainer_xgb(train, "cpu", params).predire(test[FEATURES])
-    assert ((p >= 0) & (p <= 1)).all()
+    modele = entrainer_xgb(train, "cpu", params)
+    p = modele.predire(test[FEATURES])
+    assert ((p > 0) & (p < 1)).all()
+    # Calibration strictement monotone : le classement du booster est conservé, sans ex aequo créé
+    brut = modele.booster.predict_proba(test[FEATURES])[:, 1]
+    assert (pd.Series(p).rank().to_numpy() == pd.Series(brut).rank().to_numpy()).all()
     assert metriques(test["dissident"].to_numpy(), p)["pr_auc"] > test["dissident"].mean()
     # Calibré : la moyenne prédite reste proche de la prévalence malgré scale_pos_weight
     assert abs(p.mean() - test["dissident"].mean()) < 0.05

@@ -10,7 +10,6 @@ import pandas as pd
 import xgboost as xgb
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
-from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
@@ -42,14 +41,19 @@ PARAMS_XGB: dict[str, Any] = {
 }
 
 
+def logit(p: np.ndarray) -> np.ndarray:
+    p = np.clip(p, 1e-7, 1 - 1e-7)
+    return np.log(p / (1 - p)).reshape(-1, 1)
+
+
 @dataclass
 class ModeleXGB:
     booster: xgb.XGBClassifier
-    calibrateur: IsotonicRegression
+    calibrateur: LogisticRegression
 
     def predire(self, X: pd.DataFrame) -> np.ndarray:
         brut = self.booster.predict_proba(X[FEATURES])[:, 1]
-        return np.asarray(self.calibrateur.predict(brut))
+        return self.calibrateur.predict_proba(logit(brut))[:, 1]
 
 
 def charger(chemin: Path) -> pd.DataFrame:
@@ -147,11 +151,11 @@ def entrainer_xgb(
     booster.fit(fit[FEATURES], y_fit, eval_set=[(val[FEATURES], val[CIBLE])], verbose=False)
     # Prédiction sur CPU : évite les copies GPU des DataFrames pandas
     booster.set_params(device="cpu")
-    # scale_pos_weight gonfle les probabilités : on recalibre sur la validation pour que
-    # la surprise -log p(vote observé) soit interprétable
+    # scale_pos_weight décale les log-odds : Platt (a·logit + b) sur la validation le corrige,
+    # reste strictement monotone (classement intact) et ne sort jamais 0 ou 1, contrairement
+    # à l'isotonique dont les paliers créaient des surprises ex aequo
     brut = booster.predict_proba(val[FEATURES])[:, 1]
-    calibrateur = IsotonicRegression(out_of_bounds="clip", y_min=1e-6, y_max=1 - 1e-6)
-    calibrateur.fit(brut, val[CIBLE])
+    calibrateur = LogisticRegression(C=1e6).fit(logit(brut), val[CIBLE])
     return ModeleXGB(booster, calibrateur)
 
 
@@ -200,9 +204,9 @@ def ic_bootstrap_ecart(
 def sauver_modele(modele: ModeleXGB, dossier: Path) -> None:
     dossier.mkdir(parents=True, exist_ok=True)
     modele.booster.save_model(dossier / "xgb.json")
-    iso = modele.calibrateur
+    platt = modele.calibrateur
     (dossier / "calibrateur.json").write_text(
-        json.dumps({"x": iso.X_thresholds_.tolist(), "y": iso.y_thresholds_.tolist()})
+        json.dumps({"a": float(platt.coef_[0, 0]), "b": float(platt.intercept_[0])})
     )
 
 

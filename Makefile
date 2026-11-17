@@ -1,4 +1,4 @@
-.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler wheel-local push-wheel
+.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel
 .DEFAULT_GOAL := check
 
 # Open data AN, 16e et 17e législatures -> data/an/*.parquet (zips mis en cache dans data/an/zips)
@@ -49,6 +49,12 @@ entrainer:
 
 regler:
 	uv run python -m analyste_scrutin.model.tuning
+
+noter:
+	uv run python -m analyste_scrutin.model.surprise
+
+derive:
+	uv run python -m analyste_scrutin.monitoring.derive
 
 # Wheel du paquet pour les composants KFP (pas d'Artifact Registry) : gs://<bucket>/wheels/<commit>/
 wheel-local:
