@@ -89,3 +89,25 @@ def test_redaction_imposee_au_dernier_tour() -> None:
     assert impose.mode == types.FunctionCallingConfigMode.ANY
     assert impose.allowed_function_names == ["rediger"]
     assert len(client.requetes) == MAX_TOURS + 2
+
+
+def test_redaction_repli_gemini_si_endpoint_en_erreur(monkeypatch: Any) -> None:
+    import analyste_scrutin.agent.agent as module
+    import analyste_scrutin.redacteur.client as client_endpoint
+
+    def panne(faits: dict[str, Any]) -> tuple[str, str]:
+        raise RuntimeError("endpoint supprimé")
+
+    monkeypatch.setattr(module, "GCP_ENDPOINT_ID", "123")
+    monkeypatch.setattr(client_endpoint, "rediger_endpoint", panne)
+    client = FauxGemini([texte("note de repli")])
+    assert Agent(FauxOutils(), client).rediger(FAITS) == "note de repli"  # type: ignore[arg-type]
+
+
+def test_consigne_selon_la_version_servie() -> None:
+    from analyste_scrutin.redacteur.consignes import CONSIGNE_LORA, messages_redacteur
+
+    base = messages_redacteur(FAITS, "base")
+    assert base[0]["role"] == "system" and "rédacteur" in base[0]["content"]
+    [lora] = messages_redacteur(FAITS, "lora")
+    assert lora["role"] == "user" and lora["content"].startswith(CONSIGNE_LORA)

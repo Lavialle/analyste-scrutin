@@ -70,3 +70,26 @@ Règles :
 
 def message_redacteur(faits: dict[str, Any]) -> str:
     return json.dumps(faits, ensure_ascii=False, indent=1)
+
+
+# Consigne courte du modèle LoRA : le style est appris, il n'a pas besoin de la consigne complète
+CONSIGNE_LORA = "Rédige la note d'analyste à partir de ces faits :\n"
+
+
+def exemple_chat(faits: dict[str, Any], note: str) -> dict[str, Any]:
+    return {
+        "messages": [
+            {"role": "user", "content": CONSIGNE_LORA + message_redacteur(faits)},
+            {"role": "assistant", "content": note},
+        ]
+    }
+
+
+def messages_redacteur(faits: dict[str, Any], version: str) -> list[dict[str, str]]:
+    # Modèle de base : consigne de style complète ; modèle LoRA : la consigne courte apprise
+    if version == "lora":
+        return exemple_chat(faits, "")["messages"][:1]
+    return [
+        {"role": "system", "content": CONSIGNE_STYLE},
+        {"role": "user", "content": message_redacteur(faits)},
+    ]

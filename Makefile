@@ -1,4 +1,4 @@
-.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel pipeline-local compiler soumettre analyser
+.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel pipeline-local compiler soumettre analyser faits-redacteur dataset-redacteur app deployer-redacteur supprimer-endpoint etat-endpoint
 .DEFAULT_GOAL := check
 
 # Open data AN, 16e et 17e législatures -> data/an/*.parquet (zips mis en cache dans data/an/zips)
@@ -77,3 +77,25 @@ soumettre: guard-cloud
 # Un vrai passage de l'agent (Gemini Flash, payant) : make analyser CONFIRM=1 SCRUTIN=VTANR5L17V1491
 analyser: guard-cloud
 	uv run python -m analyste_scrutin.agent.agent $(SCRUTIN)
+
+# Dataset du rédacteur : faits déterministes (gratuit), puis professeur + juge (payant, reprise possible)
+faits-redacteur:
+	uv run python -m analyste_scrutin.redacteur.dataset faits
+
+dataset-redacteur: guard-cloud
+	uv run python -m analyste_scrutin.redacteur.dataset generer --limite $(or $(N),20)
+	uv run python -m analyste_scrutin.redacteur.dataset separer
+
+# Interface locale : http://localhost:8501
+app:
+	uv run streamlit run src/analyste_scrutin/app/main.py
+
+# Endpoint du rédacteur (T4, facturé à l'heure, pas de scale-to-zero) : supprimer après usage
+deployer-redacteur: guard-cloud
+	uv run python -m analyste_scrutin.redacteur.deploiement deployer --version $(or $(VERSION),base)
+
+supprimer-endpoint:
+	uv run python -m analyste_scrutin.redacteur.deploiement supprimer
+
+etat-endpoint:
+	uv run python -m analyste_scrutin.redacteur.deploiement etat

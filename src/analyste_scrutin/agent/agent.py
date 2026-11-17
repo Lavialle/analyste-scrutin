@@ -6,7 +6,13 @@ from google.genai import types
 from langfuse import get_client, observe
 
 from analyste_scrutin.agent.outils import Outils
-from analyste_scrutin.constants import GCP_PROJECT_ID, GEMINI_LOCATION, GEMINI_ORCHESTRATOR_MODEL
+from analyste_scrutin.constants import (
+    BASE_MODEL,
+    GCP_ENDPOINT_ID,
+    GCP_PROJECT_ID,
+    GEMINI_LOCATION,
+    GEMINI_ORCHESTRATOR_MODEL,
+)
 from analyste_scrutin.redacteur.consignes import CONSIGNE_STYLE, SCHEMA_FAITS, message_redacteur
 
 MAX_TOURS = 6
@@ -140,7 +146,20 @@ class Agent:
 
     @observe(name="rediger", as_type="generation")
     def rediger(self, faits: dict[str, Any]) -> str:
-        # Repli de la spec : Gemini Flash avec la consigne de style, en attendant l'endpoint LoRA
+        if GCP_ENDPOINT_ID:
+            from analyste_scrutin.redacteur.client import rediger_endpoint
+
+            try:
+                note, version = rediger_endpoint(faits)
+                get_client().update_current_generation(
+                    model=f"{BASE_MODEL}-{version}", metadata={"redacteur": f"endpoint_{version}"}
+                )
+                return note
+            except Exception as e:  # endpoint absent ou en erreur : repli de la spec
+                get_client().update_current_generation(
+                    level="WARNING", status_message=f"endpoint indisponible : {e}"[:500]
+                )
+        # Repli de la spec : Gemini Flash avec la consigne de style
         reponse = self.client.models.generate_content(
             model=GEMINI_ORCHESTRATOR_MODEL,
             contents=message_redacteur(faits),
