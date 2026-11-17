@@ -7,8 +7,23 @@ from typing import Any
 
 from kfp import compiler, dsl
 
+from analyste_scrutin.constants import (
+    GCP_BUCKET_NAME,
+    GCP_PROJECT_ID,
+    GCP_REGION,
+    GCP_SERVICE_ACCOUNT,
+    PIPELINE_ROOT,
+)
 from analyste_scrutin.pipeline import composants
-from analyste_scrutin.pipeline.wheel import IMAGE_CPU, RACINE, Cible, chemin_wheel
+from analyste_scrutin.pipeline.wheel import (
+    IMAGE_CPU,
+    NOM_WHEEL,
+    RACINE,
+    Cible,
+    chemin_wheel,
+    code_modifie,
+    commit_courant,
+)
 
 NOM = "analyste-scrutin-surprise"
 SORTIE_LOCALE = RACINE / "artefacts" / "kfp_local"
@@ -52,8 +67,10 @@ def construire(cible: Cible) -> Callable[..., Any]:
             derive(
                 variables=v.outputs["variables"], surprises=n.outputs["surprises"]
             ).set_display_name("4b. dérive Evidently")
-        for tache in (v, e, n):
-            tache.set_memory_limit("16G").set_cpu_limit("4")
+        v.set_memory_limit("16G").set_cpu_limit("4")
+        # XGBoost sur CPU (hist) : 6 entraînements pour l'évaluation, 8 pour la notation
+        for tache in (e, n):
+            tache.set_memory_limit("32G").set_cpu_limit("8")
 
     return pipeline
 
@@ -70,9 +87,36 @@ def lancer_local(hemi: Path, params: Path, device: str) -> None:
     construire("local")(hemi_uri=str(hemi.resolve()), params_xgb=params.read_text(), device=device)
 
 
+def soumettre(params: Path) -> str:
+    from google.cloud import aiplatform, storage
+
+    if not GCP_BUCKET_NAME:
+        raise SystemExit("GCP_BUCKET_NAME manquant dans .env")
+    if modifs := code_modifie():
+        raise SystemExit("Code non commité, le wheel ne correspondrait pas :\n" + "\n".join(modifs))
+    wheel = f"wheels/{commit_courant()}/{NOM_WHEEL}"
+    if not storage.Client(project=GCP_PROJECT_ID).bucket(GCP_BUCKET_NAME).blob(wheel).exists():
+        raise SystemExit(f"gs://{GCP_BUCKET_NAME}/{wheel} absent : lancer make push-wheel")
+
+    aiplatform.init(project=GCP_PROJECT_ID, location=GCP_REGION)
+    job = aiplatform.PipelineJob(
+        display_name=NOM,
+        template_path=str(compiler_pipeline("vertex", RACINE / "pipeline.json")),
+        pipeline_root=PIPELINE_ROOT,
+        parameter_values={
+            "hemi_uri": f"/gcs/{GCP_BUCKET_NAME}/hemi",
+            "params_xgb": params.read_text(),
+            "device": "cpu",
+        },
+        enable_caching=True,
+    )
+    job.submit(service_account=GCP_SERVICE_ACCOUNT or None)
+    return str(job._dashboard_uri())
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=f"Pipeline KFP {NOM}")
-    parser.add_argument("action", choices=["local", "compiler"])
+    parser.add_argument("action", choices=["local", "compiler", "soumettre"])
     parser.add_argument("--hemi", type=Path, default=Path("data/raw"))
     parser.add_argument("--params", type=Path, default=Path("artefacts/surprise/params.json"))
     parser.add_argument("--device", default=os.getenv("XGB_DEVICE", "cpu"))
@@ -80,5 +124,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.action == "local":
         lancer_local(args.hemi, args.params, args.device)
+    elif args.action == "soumettre":
+        print(soumettre(args.params))
     else:
         print(json.dumps({"compile": str(compiler_pipeline("vertex", args.sortie))}))
