@@ -14,8 +14,10 @@ GCP_ENDPOINT_ID = os.getenv("GCP_ENDPOINT_ID", "")
 
 DATA_URI = os.getenv("DATA_URI", "data/raw")
 
-GEMINI_ORCHESTRATOR_MODEL = os.getenv("GEMINI_ORCHESTRATOR_MODEL", "gemini-2.5-flash")
-GEMINI_TEACHER_MODEL = os.getenv("GEMINI_TEACHER_MODEL", "gemini-2.5-pro")
+# Seuls les Gemini 3.x sont ouverts au projet, et uniquement en région « global »
+GEMINI_LOCATION = os.getenv("GEMINI_LOCATION", "global")
+GEMINI_ORCHESTRATOR_MODEL = os.getenv("GEMINI_ORCHESTRATOR_MODEL", "gemini-3.5-flash")
+GEMINI_TEACHER_MODEL = os.getenv("GEMINI_TEACHER_MODEL", "gemini-3.1-pro-preview")
 
 BASE_MODEL = os.getenv("BASE_MODEL", "microsoft/Phi-3.5-mini-instruct")
 

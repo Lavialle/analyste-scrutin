@@ -1,4 +1,3 @@
-import os
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -7,12 +6,10 @@ from google.genai import types
 from langfuse import get_client, observe
 
 from analyste_scrutin.agent.outils import Outils
-from analyste_scrutin.constants import GCP_PROJECT_ID, GCP_REGION, GEMINI_ORCHESTRATOR_MODEL
+from analyste_scrutin.constants import GCP_PROJECT_ID, GEMINI_LOCATION, GEMINI_ORCHESTRATOR_MODEL
 from analyste_scrutin.redacteur.consignes import CONSIGNE_STYLE, SCHEMA_FAITS, message_redacteur
 
-GEMINI_LOCATION = os.getenv("GEMINI_LOCATION", GCP_REGION)
 MAX_TOURS = 6
-BUDGET_REFLEXION = 1024
 
 CONSIGNE_AGENT = """Tu es l'analyste de scrutin de l'Assemblée nationale. On te donne l'identifiant
 d'un scrutin. Ta mission : expliquer ses votes les plus inattendus.
@@ -144,8 +141,7 @@ class Agent:
             contents=message_redacteur(faits),
             config=types.GenerateContentConfig(
                 system_instruction=CONSIGNE_STYLE,
-                temperature=0.3,
-                thinking_config=types.ThinkingConfig(thinking_budget=0),
+                thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.MINIMAL),
             ),
         )
         get_client().update_current_generation(
@@ -164,9 +160,8 @@ class Agent:
             tool_config=types.ToolConfig(function_calling_config=appel)
             if forcer_redaction
             else None,
-            temperature=0.2,
-            # Le « thinking » est facturé comme de la sortie : borné pour contenir le coût
-            thinking_config=types.ThinkingConfig(thinking_budget=BUDGET_REFLEXION),
+            # Température par défaut (recommandée pour Gemini 3) ; réflexion facturée en sortie
+            thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
         )
 
     @observe(name="analyste_scrutin", as_type="agent")

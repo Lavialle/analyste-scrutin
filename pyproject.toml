@@ -8,10 +8,12 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "duckdb>=2.0.0",
+    "evidently>=0.7.23",
     "google-cloud-aiplatform>=2.9.0",
     "google-cloud-storage>=3.17.1",
     "google-genai>=2.34.0",
     "langfuse>=3,<4",
+    "numpy>=2",
     "optuna>=5.1.0",
     "pandas>=2.2,<3",
     "pyarrow>=26.0.1",
@@ -27,7 +29,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 app = [
-    "evidently>=0.7.23",
     "plotly>=5.24.1",
     "streamlit>=1.67.0",
 ]
