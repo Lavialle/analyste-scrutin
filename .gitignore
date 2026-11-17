@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets et données
+.env
+/data/
+*.parquet
+
+# Artefacts
+pipeline.json
+reports/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

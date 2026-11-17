@@ -1,0 +1,44 @@
+.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables
+.DEFAULT_GOAL := check
+
+# Open data AN, 16e et 17e législatures -> data/an/*.parquet (zips mis en cache dans data/an/zips)
+fetch-an:
+	uv run python -m analyste_scrutin.data.an_opendata --legislatures 16 17 --sortie data/an
+
+# Lecture seule par ssh (rôle hemi_lecture, peer) ; hors créneaux de la pipeline Hemi
+export-hemi:
+	uv run python scripts/export_hemi.py data/raw
+
+install:
+	uv sync
+
+# Groupe GPU (torch, transformers 4.46, peft 0.13.2, trl) : seulement pour l'image d'entraînement
+install-train:
+	uv sync --group train
+
+format:
+	uv run ruff format .
+	uv run ruff check --fix .
+
+lint:
+	uv run ruff format --check .
+	uv run ruff check .
+
+typecheck:
+	uv run mypy src
+
+# Code 5 = aucun test collecté, toléré tant que la suite est vide
+test:
+	uv run pytest || [ $$? -eq 5 ]
+
+check: lint typecheck test
+
+# Toute cible qui crée une ressource GCP payante dépend de celle-ci
+guard-cloud:
+	@test "$(CONFIRM)" = "1" || { echo "Action GCP : relancer avec CONFIRM=1"; exit 1; }
+
+labels:
+	uv run python -m analyste_scrutin.data.labels --entree data/an --sortie data/processed/labels.parquet
+
+variables:
+	uv run python -m analyste_scrutin.data.features
