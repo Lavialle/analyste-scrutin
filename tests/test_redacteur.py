@@ -94,3 +94,22 @@ def test_exemple_chat_consigne_courte() -> None:
     ex = exemple_chat({"scrutin": {"uid": "S1"}}, "note")
     assert ex["messages"][0]["content"].startswith(CONSIGNE_LORA)
     assert ex["messages"][1] == {"role": "assistant", "content": "note"}
+
+
+def test_reessaie_apres_un_429(monkeypatch: Any) -> None:
+    from google.genai import errors
+
+    import analyste_scrutin.redacteur.dataset as module
+
+    monkeypatch.setattr(module.time, "sleep", lambda _: None)
+    appels = []
+
+    def generate_content(**_: Any) -> types.GenerateContentResponse:
+        appels.append(1)
+        if len(appels) == 1:
+            raise errors.ClientError(429, {"error": {"message": "quota"}})
+        return reponse("note")
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    assert Generateur(client).ecrire_note({"scrutin": {"uid": "S1"}}) == "note"
+    assert len(appels) == 2

@@ -16,6 +16,10 @@ PRIORITE = [
 ]
 
 
+def fr(x: float | None) -> str:
+    return "inconnu" if x is None else f"{x}".replace(".", ",")
+
+
 def pct(p: float) -> str:
     return f"{p:.0%}" if p >= 0.01 else "moins de 1 %"
 
@@ -45,9 +49,9 @@ def cas_frondes(o: Outils, uid: str, groupes: list[dict[str, Any]]) -> list[dict
                 "vote": votes.pop() if len(votes) == 1 else "partagé",
                 "elements": [
                     f"{g['dissidents_observes']} dissidents sur {g['votants']} votants du groupe, "
-                    f"pour {g['dissidents_attendus']} attendus par le modèle",
-                    f"indice d'accord du groupe : {c['indice_accord']} sur ce scrutin, contre "
-                    f"{c['indice_accord_moyen_90j']} en moyenne sur 90 jours "
+                    f"pour {fr(g['dissidents_attendus'])} attendus par le modèle",
+                    f"indice d'accord du groupe : {fr(c['indice_accord'])} sur ce scrutin, contre "
+                    f"{fr(c['indice_accord_moyen_90j'])} en moyenne sur 90 jours "
                     f"({c['scrutins_90j']} scrutins)",
                 ],
             }
@@ -104,8 +108,8 @@ def cas_isoles(
         ]
         if r := recidive.get(v["depute_id"]):
             elements.append(
-                f"{r['dissidences_sur_le_texte']} autre(s) dissidence(s) sur les "
-                f"{r['votes_sur_le_texte']} autres votes du même texte"
+                f"ce député compte {r['dissidences_sur_le_texte']} autre(s) dissidence(s) "
+                f"sur ses {r['votes_sur_le_texte']} autres votes du même texte"
             )
         cas.append(
             {

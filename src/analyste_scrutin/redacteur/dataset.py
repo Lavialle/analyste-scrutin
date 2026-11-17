@@ -1,14 +1,16 @@
 import argparse
 import hashlib
 import json
+import random
 import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import duckdb
-from google.genai import types
+from google.genai import errors, types
 from langfuse import get_client, observe
 
 from analyste_scrutin.agent.agent import client_gemini
@@ -27,6 +29,7 @@ QUOTAS = {
 }
 MOTS_MIN, MOTS_MAX = 90, 260
 INTERDITS = ["vrai vote", "consigne"]
+ESSAIS = 6
 PART_EVAL = 10  # 1 scrutin sur 10, par hachage de l'uid : stable quand le dataset grossit
 
 SCHEMA_VERDICT = {
@@ -83,9 +86,23 @@ class Generateur:
     def __init__(self, client: Any | None = None) -> None:
         self.client = client or client_gemini()
 
+    def _appeler(self, **requete: Any) -> types.GenerateContentResponse:
+        # 429 (quota par minute, surtout sur le modèle Pro en preview) : attente croissante
+        for essai in range(ESSAIS):
+            try:
+                reponse: types.GenerateContentResponse = self.client.models.generate_content(
+                    **requete
+                )
+                return reponse
+            except errors.ClientError as e:
+                if e.code != 429 or essai == ESSAIS - 1:
+                    raise
+                time.sleep(min(90, 10 * 2**essai) + random.random() * 5)
+        raise AssertionError("inatteignable")
+
     @observe(name="professeur", as_type="generation")
     def ecrire_note(self, faits: dict[str, Any]) -> str:
-        reponse = self.client.models.generate_content(
+        reponse = self._appeler(
             model=GEMINI_TEACHER_MODEL,
             contents=message_redacteur(faits),
             config=types.GenerateContentConfig(
@@ -98,7 +115,7 @@ class Generateur:
 
     @observe(name="juge", as_type="generation")
     def juger(self, faits: dict[str, Any], note: str) -> dict[str, Any]:
-        reponse = self.client.models.generate_content(
+        reponse = self._appeler(
             model=GEMINI_ORCHESTRATOR_MODEL,
             contents=f"JSON des faits :\n{message_redacteur(faits)}\n\nNote :\n{note}",
             config=types.GenerateContentConfig(
@@ -152,7 +169,11 @@ def generer(faits: list[dict[str, Any]], brut: Path, limite: int, workers: int) 
     generateur, verrou = Generateur(), threading.Lock()
 
     def traiter(f: dict[str, Any]) -> None:
-        e = generateur.exemple(f)
+        try:
+            e = generateur.exemple(f)
+        except Exception as erreur:  # un exemple en échec ne bloque pas le lot ; reprise possible
+            print(f"{f['scrutin']['uid']} échec : {str(erreur)[:120]}")
+            return
         with verrou, brut.open("a") as sortie:
             sortie.write(json.dumps(e, ensure_ascii=False) + "\n")
         print(f"{e['uid']} {e['type']:<22} {'gardé' if e['garde'] else 'rejeté'} {e['problemes']}")
@@ -199,7 +220,7 @@ def main() -> None:
     parser.add_argument("--dossier", type=Path, default=Path("data/redacteur"))
     parser.add_argument("--n", type=int, default=450)
     parser.add_argument("--limite", type=int, default=20, help="exemples à générer (payant)")
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--graine", type=int, default=0)
     args = parser.parse_args()
     args.dossier.mkdir(parents=True, exist_ok=True)
