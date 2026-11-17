@@ -1,4 +1,4 @@
-.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel pipeline-local compiler soumettre
+.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel pipeline-local compiler soumettre analyser
 .DEFAULT_GOAL := check
 
 # Open data AN, 16e et 17e législatures -> data/an/*.parquet (zips mis en cache dans data/an/zips)
@@ -73,3 +73,7 @@ compiler:
 # Vertex AI Pipelines, CPU : exige le code commité et le wheel du commit publié (make push-wheel)
 soumettre: guard-cloud
 	uv run python -m analyste_scrutin.pipeline.pipeline soumettre
+
+# Un vrai passage de l'agent (Gemini Flash, payant) : make analyser CONFIRM=1 SCRUTIN=VTANR5L17V1491
+analyser: guard-cloud
+	uv run python -m analyste_scrutin.agent.agent $(SCRUTIN)

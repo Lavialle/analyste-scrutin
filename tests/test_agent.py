@@ -1,0 +1,91 @@
+from types import SimpleNamespace
+from typing import Any
+
+from google.genai import types
+
+from analyste_scrutin.agent.agent import MAX_TOURS, Agent
+
+FAITS = {
+    "scrutin": {"uid": "S1", "date": "2025-04-30", "titre": "article 4", "sort": "adopté"},
+    "cas": [{"type": "fronde_collective", "groupe": "RN", "elements": ["16 dissidents"]}],
+}
+
+
+def appel(nom: str, **args: Any) -> types.GenerateContentResponse:
+    part = types.Part.from_function_call(name=nom, args=args)
+    contenu = types.Content(role="model", parts=[part])
+    return types.GenerateContentResponse(candidates=[types.Candidate(content=contenu)])
+
+
+def texte(t: str) -> types.GenerateContentResponse:
+    contenu = types.Content(role="model", parts=[types.Part.from_text(text=t)])
+    return types.GenerateContentResponse(candidates=[types.Candidate(content=contenu)])
+
+
+class FauxGemini:
+    """Rejoue des réponses écrites à l'avance : aucun appel payant dans les tests."""
+
+    def __init__(self, reponses: list[types.GenerateContentResponse]) -> None:
+        self.reponses = reponses
+        self.requetes: list[dict[str, Any]] = []
+        self.models = SimpleNamespace(generate_content=self.generate_content)
+
+    def generate_content(self, model: str, contents: Any, config: Any) -> Any:
+        self.requetes.append(
+            {
+                "contents": list(contents) if isinstance(contents, list) else contents,
+                "config": config,
+            }
+        )
+        return self.reponses.pop(0)
+
+
+class FauxOutils:
+    def surprises(self, scrutin_uid: str, n: int = 10) -> dict[str, Any]:
+        return {"votes_les_plus_surprenants": [{"groupe_ref": "G1", "surprise": 6.3}]}
+
+    def cohesion_groupe(self, groupe_ref: str, scrutin_uid: str) -> dict[str, Any]:
+        return {"groupe_ref": groupe_ref, "indice_accord": 0.32}
+
+
+def test_boucle_outils_puis_redaction() -> None:
+    client = FauxGemini(
+        [
+            appel("surprises", scrutin_uid="S1"),
+            appel("cohesion_groupe", groupe_ref="G1", scrutin_uid="S1"),
+            appel("rediger", faits=FAITS),
+            texte("Fronde collective au RN."),
+        ]
+    )
+    analyse = Agent(FauxOutils(), client).analyser("S1")  # type: ignore[arg-type]
+
+    assert [nom for nom, _ in analyse.appels] == ["surprises", "cohesion_groupe", "rediger"]
+    assert analyse.faits == FAITS
+    assert analyse.note == "Fronde collective au RN."
+    # Le résultat de l'outil est renvoyé au modèle au tour suivant
+    retour = client.requetes[1]["contents"][-1].parts[0].function_response
+    assert retour.name == "surprises" and retour.response["votes_les_plus_surprenants"]
+    # Le rédacteur ne reçoit que les faits, avec la consigne de style
+    assert "fronde_collective" in client.requetes[3]["contents"]
+    assert "rédacteur" in client.requetes[3]["config"].system_instruction
+
+
+def test_erreurs_d_outil_renvoyees_au_modele() -> None:
+    agent = Agent(FauxOutils(), FauxGemini([]))  # type: ignore[arg-type]
+    assert "erreur" in agent.executer("supprimer_tout", {})
+    assert "erreur" in agent.executer("surprises", {"mauvais": 1})
+
+
+def test_redaction_imposee_au_dernier_tour() -> None:
+    client = FauxGemini(
+        [appel("surprises", scrutin_uid="S1")] * MAX_TOURS
+        + [appel("rediger", faits=FAITS), texte("note")]
+    )
+    analyse = Agent(FauxOutils(), client).analyser("S1")  # type: ignore[arg-type]
+
+    assert analyse.note == "note"
+    assert all(r["config"].tool_config is None for r in client.requetes[:MAX_TOURS])
+    impose = client.requetes[MAX_TOURS]["config"].tool_config.function_calling_config
+    assert impose.mode == types.FunctionCallingConfigMode.ANY
+    assert impose.allowed_function_names == ["rediger"]
+    assert len(client.requetes) == MAX_TOURS + 2
