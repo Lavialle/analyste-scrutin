@@ -88,7 +88,7 @@ dataset-redacteur: guard-cloud
 
 # Interface locale : http://localhost:8501
 app:
-	uv run streamlit run src/analyste_scrutin/app/main.py
+	uv run streamlit run src/analyste_scrutin/app/main.py --server.headless true --browser.gatherUsageStats false
 
 # Endpoint du rédacteur (T4, facturé à l'heure, pas de scale-to-zero) : supprimer après usage
 deployer-redacteur: guard-cloud
