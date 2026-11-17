@@ -166,11 +166,19 @@ def generer(faits: list[dict[str, Any]], brut: Path, limite: int, workers: int) 
     deja = {e["uid"] for e in lire_jsonl(brut)}
     a_faire = [f for f in faits if f["scrutin"]["uid"] not in deja][:limite]
     print(f"{len(deja)} exemples déjà générés, {len(a_faire)} à générer")
-    generateur, verrou = Generateur(), threading.Lock()
+    generateur, verrou, arret = Generateur(), threading.Lock(), threading.Event()
 
     def traiter(f: dict[str, Any]) -> None:
+        if arret.is_set():
+            return
         try:
             e = generateur.exemple(f)
+        except errors.ClientError as erreur:
+            # 403 (facturation, droits) : tous les appels suivants échoueraient, on arrête le lot
+            if erreur.code == 403:
+                arret.set()
+            print(f"{f['scrutin']['uid']} échec : {str(erreur)[:120]}")
+            return
         except Exception as erreur:  # un exemple en échec ne bloque pas le lot ; reprise possible
             print(f"{f['scrutin']['uid']} échec : {str(erreur)[:120]}")
             return
@@ -181,6 +189,8 @@ def generer(faits: list[dict[str, Any]], brut: Path, limite: int, workers: int) 
     with ThreadPoolExecutor(workers) as pool:
         list(pool.map(traiter, a_faire))
     get_client().flush()
+    if arret.is_set():
+        raise SystemExit("Arrêt sur 403 : vérifier la facturation ou les droits du projet GCP")
 
 
 def en_eval(uid: str) -> bool:

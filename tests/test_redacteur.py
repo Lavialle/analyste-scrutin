@@ -113,3 +113,42 @@ def test_reessaie_apres_un_429(monkeypatch: Any) -> None:
     client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
     assert Generateur(client).ecrire_note({"scrutin": {"uid": "S1"}}) == "note"
     assert len(appels) == 2
+
+
+def test_barriere_2_le_lora_doit_battre_la_base_et_le_plancher() -> None:
+    from analyste_scrutin.redacteur.evaluation import barriere_2, faits_de, noter, synthese
+
+    faits = {"scrutin": {"uid": "S1"}, "cas": [{"type": "fronde_collective"}]}
+    exemples = [exemple_chat(faits, "note") | {"uid": f"S{i}"} for i in range(4)]
+    assert faits_de(exemples[0]) == faits
+    bonne = "Titre\n" + "mot " * 120
+    notes = [{"base": "trop court", "lora": bonne} for _ in exemples]
+
+    def juge(f: dict[str, Any], note: str) -> dict[str, Any]:
+        return {"fidele": note == bonne}
+
+    m = synthese(noter(exemples, notes, juge))
+    assert m["lora_taux_garde"] == 1 and m["base_taux_garde"] == 0 and m["n_eval"] == 4
+    assert barriere_2(m)
+    assert not barriere_2(m | {"base_taux_garde": 1.0})
+    assert not barriere_2(m | {"lora_taux_garde": 0.5, "base_taux_garde": 0.2})
+
+
+def test_generation_s_arrete_au_premier_403(tmp_path: Path, monkeypatch: Any) -> None:
+    import pytest
+    from google.genai import errors
+
+    import analyste_scrutin.redacteur.dataset as module
+
+    appels = []
+
+    class Refus:
+        def exemple(self, faits: dict[str, Any]) -> dict[str, Any]:
+            appels.append(1)
+            raise errors.ClientError(403, {"error": {"message": "billing"}})
+
+    monkeypatch.setattr(module, "Generateur", Refus)
+    faits = [{"scrutin": {"uid": f"S{i}"}} for i in range(20)]
+    with pytest.raises(SystemExit):
+        module.generer(faits, tmp_path / "brut.jsonl", limite=20, workers=1)
+    assert len(appels) == 1

@@ -23,29 +23,35 @@ MACHINE = "n1-standard-8"
 HANDLER = Path(__file__).parent / "serving" / "handler.py"
 
 
-def publier_artefacts(version: str, adaptateur: Path | None) -> str:
-    uri = f"gs://{GCP_BUCKET_NAME}/redacteur/{version}/"
+def modele_base() -> aiplatform.Model:
+    uri = f"gs://{GCP_BUCKET_NAME}/redacteur/base/"
     subprocess.run(["gcloud", "storage", "cp", str(HANDLER), uri], check=True)
-    if adaptateur:
-        subprocess.run(["gcloud", "storage", "cp", "-r", f"{adaptateur}/*", uri], check=True)
-    return uri
-
-
-def deployer(version: str, adaptateur: Path | None) -> str:
-    if not GCP_BUCKET_NAME:
-        raise SystemExit("GCP_BUCKET_NAME manquant dans .env")
-    aiplatform.init(project=GCP_PROJECT_ID, location=GCP_REGION)
-    uri = publier_artefacts(version, adaptateur)
     existants = aiplatform.Model.list(filter=f'display_name="{NOM}"')
-    # Model Registry : chaque déploiement devient une nouvelle version du même modèle
-    modele = aiplatform.Model.upload(
+    return aiplatform.Model.upload(
         display_name=NOM,
         artifact_uri=uri,
         serving_container_image_uri=IMAGE_HF,
         serving_container_environment_variables={"BASE_MODEL": BASE_MODEL},
         parent_model=existants[0].resource_name if existants else None,
-        labels={"redacteur": version},
+        is_default_version=False,
+        labels={"redacteur": "base"},
     )
+
+
+def modele_lora() -> aiplatform.Model:
+    # Version par défaut du registre : celle enregistrée par le pipeline après la barrière 2
+    existants = aiplatform.Model.list(filter=f'display_name="{NOM}"')
+    modele = aiplatform.Model(existants[0].resource_name) if existants else None
+    if modele is None or modele.labels.get("redacteur") != "lora":
+        raise SystemExit("Aucun LoRA dans le registre : lancer make soumettre-redacteur")
+    return modele
+
+
+def deployer(version: str) -> str:
+    if not GCP_BUCKET_NAME:
+        raise SystemExit("GCP_BUCKET_NAME manquant dans .env")
+    aiplatform.init(project=GCP_PROJECT_ID, location=GCP_REGION)
+    modele = modele_lora() if version == "lora" else modele_base()
     endpoints = aiplatform.Endpoint.list(filter=f'display_name="{NOM}"')
     endpoint = endpoints[0] if endpoints else aiplatform.Endpoint.create(display_name=NOM)
     modele.deploy(
@@ -88,10 +94,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Endpoint Vertex AI du rédacteur")
     parser.add_argument("action", choices=["deployer", "supprimer", "etat"])
     parser.add_argument("--version", choices=["base", "lora"], default="base")
-    parser.add_argument("--adaptateur", type=Path, help="dossier de l'adaptateur LoRA")
     args = parser.parse_args()
     if args.action == "deployer":
-        identifiant = deployer(args.version, args.adaptateur)
+        identifiant = deployer(args.version)
         print(f"\nEndpoint prêt. Ajouter dans .env : GCP_ENDPOINT_ID={identifiant}")
     elif args.action == "supprimer":
         supprimer()

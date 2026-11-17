@@ -16,6 +16,7 @@ wheels/
 
 # Artefacts
 pipeline.json
+pipeline_redacteur.json
 reports/
 .mypy_cache/
 .ruff_cache/

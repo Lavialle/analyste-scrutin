@@ -1,4 +1,4 @@
-.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel pipeline-local compiler soumettre analyser faits-redacteur dataset-redacteur app deployer-redacteur supprimer-endpoint etat-endpoint
+.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel pipeline-local compiler soumettre analyser faits-redacteur dataset-redacteur app deployer-redacteur supprimer-endpoint etat-endpoint compiler-redacteur soumettre-redacteur
 .DEFAULT_GOAL := check
 
 # Open data AN, 16e et 17e législatures -> data/an/*.parquet (zips mis en cache dans data/an/zips)
@@ -99,3 +99,10 @@ supprimer-endpoint:
 
 etat-endpoint:
 	uv run python -m analyste_scrutin.redacteur.deploiement etat
+
+# Étapes 5 à 8 (LoRA sur T4, barrière 2, Model Registry) : publie data/redacteur/{train,eval}.jsonl
+compiler-redacteur:
+	uv run python -m analyste_scrutin.pipeline.redacteur compiler
+
+soumettre-redacteur: guard-cloud
+	uv run python -m analyste_scrutin.pipeline.redacteur soumettre
