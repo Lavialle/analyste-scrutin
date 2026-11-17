@@ -228,7 +228,9 @@ def main(legislatures: list[int], sortie: Path) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Open data AN -> Parquet (schéma de l'export Hemi)")
+    parser = argparse.ArgumentParser(
+        description="Open data AN -> Parquet (schéma de l'export Hemi)"
+    )
     parser.add_argument("--legislatures", type=int, nargs="+", default=[16, 17])
     parser.add_argument("--sortie", type=Path, default=Path("data/an"))
     args = parser.parse_args()

@@ -1,4 +1,4 @@
-.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables
+.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler wheel-local push-wheel
 .DEFAULT_GOAL := check
 
 # Open data AN, 16e et 17e législatures -> data/an/*.parquet (zips mis en cache dans data/an/zips)
@@ -42,3 +42,17 @@ labels:
 
 variables:
 	uv run python -m analyste_scrutin.data.features
+
+# XGB_DEVICE=cuda pour le GPU local
+entrainer:
+	uv run python -m analyste_scrutin.model.train
+
+regler:
+	uv run python -m analyste_scrutin.model.tuning
+
+# Wheel du paquet pour les composants KFP (pas d'Artifact Registry) : gs://<bucket>/wheels/<commit>/
+wheel-local:
+	uv run python -m analyste_scrutin.pipeline.wheel essai-local
+
+push-wheel:
+	uv run python -m analyste_scrutin.pipeline.wheel publier

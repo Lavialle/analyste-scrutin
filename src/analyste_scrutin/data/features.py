@@ -32,6 +32,15 @@ NUMERIQUES = [
     "cohesion_groupe_90j",
     "proximite_initiateur_90j",
     "n_proximite_initiateur_90j",
+    "taux_dissidence_groupe_90j",
+    "taux_dissidence_depute_texte",
+    "n_votes_depute_texte",
+    "taux_dissidence_groupe_texte",
+    "taux_dissidence_depute_initiateur",
+    "n_votes_depute_initiateur",
+    "taux_dissidence_depute_theme",
+    "amendements_identiques",
+    "amendement_suppression",
 ]
 FEATURES = CATEGORIELLES + NUMERIQUES
 # Calculées à partir du vote lui-même : définissent le label, jamais des variables
@@ -89,6 +98,11 @@ def type_vote(titres: pd.Series) -> pd.Series:
     )
 
 
+def texte_cle(titres: pd.Series) -> pd.Series:
+    t = normaliser(titres).str.extract(r"((?:projet|proposition) de loi.*?)(?: \(|$)")[0]
+    return t.where(t.str.len() > 0)
+
+
 def groupes_a_date(mandats: pd.DataFrame) -> dict[Any, list[tuple]]:
     par_depute: dict[Any, list[tuple]] = defaultdict(list)
     for r in mandats.itertuples(index=False):
@@ -106,7 +120,9 @@ def auteurs_amendements(
 ) -> pd.DataFrame:
     m = scrutins["titre"].fillna("").str.extract(RE_AUTEUR)
     idx_mandats = groupes_a_date(mandats)
-    deputes = deputes.assign(n_nom=normaliser(deputes["nom"]), n_prenom=normaliser(deputes["prenom"]))
+    deputes = deputes.assign(
+        n_nom=normaliser(deputes["nom"]), n_prenom=normaliser(deputes["prenom"])
+    )
     index_noms: dict[Any, list[tuple[Any, Any]]] = defaultdict(list)
     for r in deputes.itertuples(index=False):
         index_noms[r.n_nom].append((r.id, r.civ))
@@ -193,7 +209,11 @@ def demandeurs(scrutins: pd.DataFrame, groupes: pd.DataFrame) -> pd.DataFrame:
         default="autre",
     )
     return pd.DataFrame(
-        {"scrutin_uid": scrutins["scrutin_uid"], "demandeur_type": type_, "demandeur_groupe": groupe}
+        {
+            "scrutin_uid": scrutins["scrutin_uid"],
+            "demandeur_type": type_,
+            "demandeur_groupe": groupe,
+        }
     )
 
 
@@ -220,7 +240,10 @@ def fenetres(
     cum = ", ".join(
         f"sum({v}) OVER (PARTITION BY {', '.join(cles)} ORDER BY jour) AS {v}_cum" for v in valeurs
     )
-    con.execute(f"CREATE OR REPLACE TEMP TABLE cum AS SELECT {', '.join(cles)}, jour, {cum} FROM {jour_table}")
+    con.execute(
+        f"CREATE OR REPLACE TEMP TABLE cum AS "
+        f"SELECT {', '.join(cles)}, jour, {cum} FROM {jour_table}"
+    )
     select = [f"t.{c}" for c in cles] + ["t.jour"]
     joins = ["ASOF LEFT JOIN cum a ON " + cle_join.format(a="a") + " AND t.jour > a.jour"]
     for nom, jours in FENETRES_JOURS.items():
@@ -240,18 +263,33 @@ def fenetres(
     return con.execute(f"SELECT {', '.join(select)} FROM {cibles} t {' '.join(joins)}").df()
 
 
+def dissidence_par(con: duckdb.DuckDBPyConnection, cles: list[str], prefixe: str) -> pd.DataFrame:
+    k = ", ".join(cles)
+    non_nul = " AND ".join(f"{c} IS NOT NULL" for c in cles)
+    con.execute(
+        f"CREATE OR REPLACE TEMP TABLE d_jour AS SELECT {k}, date_scrutin::DATE AS jour, "
+        f"count(*) AS n, sum(dissident) AS k FROM hist WHERE {non_nul} GROUP BY ALL"
+    )
+    con.execute(
+        f"CREATE OR REPLACE TEMP TABLE d_cib AS "
+        f"SELECT DISTINCT {k}, date_scrutin::DATE AS jour FROM labels WHERE {non_nul}"
+    )
+    return fenetres(con, "d_jour", cles, ["n", "k"], "d_cib", prefixe)
+
+
 def historiques(labels: pd.DataFrame) -> dict[str, pd.DataFrame]:
     con = duckdb.connect()
     hist = labels[labels["motif_exclusion"].isna() | labels["motif_exclusion"].eq("delegation")]
     con.register("hist", hist)
     con.register("labels", labels)
-
-    con.execute(
-        "CREATE TEMP TABLE dep_jour AS SELECT depute_id, date_scrutin::DATE AS jour, "
-        "count(*) AS n, sum(dissident) AS k FROM hist GROUP BY ALL"
-    )
-    con.execute("CREATE TEMP TABLE cib_dep AS SELECT DISTINCT depute_id, date_scrutin::DATE AS jour FROM labels")
-    dep = fenetres(con, "dep_jour", ["depute_id"], ["n", "k"], "cib_dep", "")
+    dep = dissidence_par(con, ["depute_id"], "")
+    par_cle = {
+        "groupe_dissidence": dissidence_par(con, ["groupe_ref"], "gd_"),
+        "depute_texte": dissidence_par(con, ["depute_id", "texte_cle"], "dt_"),
+        "groupe_texte": dissidence_par(con, ["groupe_ref", "texte_cle"], "gt_"),
+        "depute_initiateur": dissidence_par(con, ["depute_id", "initiateur_groupe"], "di_"),
+        "depute_theme": dissidence_par(con, ["depute_id", "theme"], "dth_"),
+    }
 
     # Indice d'accord Hix-Noury-Roland à 3 options : AI = 1.5 * part_majoritaire - 0.5
     con.execute(
@@ -259,11 +297,15 @@ def historiques(labels: pd.DataFrame) -> dict[str, pd.DataFrame]:
         " SELECT DISTINCT scrutin_uid, groupe_ref, date_scrutin::DATE AS jour,"
         " 1.5 * part_majoritaire - 0.5 AS ai FROM labels WHERE NOT egalite) GROUP BY ALL"
     )
-    con.execute("CREATE TEMP TABLE cib_grp AS SELECT DISTINCT groupe_ref, date_scrutin::DATE AS jour FROM labels")
+    con.execute(
+        "CREATE TEMP TABLE cib_grp AS "
+        "SELECT DISTINCT groupe_ref, date_scrutin::DATE AS jour FROM labels"
+    )
     grp = fenetres(con, "grp_jour", ["groupe_ref"], ["n", "ai"], "cib_grp", "grp_")
 
     con.execute(
-        "CREATE TEMP TABLE pos AS SELECT DISTINCT scrutin_uid, groupe_ref AS autre, position_groupe "
+        "CREATE TEMP TABLE pos AS "
+        "SELECT DISTINCT scrutin_uid, groupe_ref AS autre, position_groupe "
         "FROM labels WHERE NOT egalite"
     )
     con.execute(
@@ -273,15 +315,16 @@ def historiques(labels: pd.DataFrame) -> dict[str, pd.DataFrame]:
     )
     con.register(
         "cib_prox_df",
-        labels.loc[labels["initiateur_groupe"].notna(), ["depute_id", "initiateur_groupe", "date_scrutin"]]
-        .drop_duplicates(),
+        labels.loc[
+            labels["initiateur_groupe"].notna(), ["depute_id", "initiateur_groupe", "date_scrutin"]
+        ].drop_duplicates(),
     )
     con.execute(
         "CREATE TEMP TABLE cib_prox AS SELECT DISTINCT depute_id, initiateur_groupe AS autre, "
         "date_scrutin::DATE AS jour FROM cib_prox_df"
     )
     prox = fenetres(con, "prox_jour", ["depute_id", "autre"], ["n", "acc"], "cib_prox", "prox_")
-    return {"depute": dep, "groupe": grp, "proximite": prox}
+    return {"depute": dep, "groupe": grp, "proximite": prox} | par_cle
 
 
 def construire_variables(
@@ -292,9 +335,11 @@ def construire_variables(
     mandats: pd.DataFrame,
     themes: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    sc = scrutins.assign(type_vote=type_vote(scrutins["titre"])).merge(
-        auteurs_amendements(scrutins, deputes, mandats), on="scrutin_uid"
-    ).merge(demandeurs(scrutins, groupes), on="scrutin_uid")
+    sc = (
+        scrutins.assign(type_vote=type_vote(scrutins["titre"]))
+        .merge(auteurs_amendements(scrutins, deputes, mandats), on="scrutin_uid")
+        .merge(demandeurs(scrutins, groupes), on="scrutin_uid")
+    )
     est_depute = sc["auteur_type"].eq("depute")
     sc["initiateur_groupe"] = sc["auteur_groupe"].where(est_depute, sc["demandeur_groupe"])
     sc["initiateur_type"] = np.select(
@@ -303,24 +348,35 @@ def construire_variables(
         default=sc["demandeur_type"],
     )
     sc["gouvernement_ref"] = soutiens_a_date(sc["date_scrutin"])
+    sc["texte_cle"] = texte_cle(sc["titre"])
+    titre = normaliser(sc["titre"])
+    sc["amendements_identiques"] = titre.str.contains("amendements identiques").astype("int8")
+    sc["amendement_suppression"] = titre.str.contains("de suppression").astype("int8")
     if themes is not None:
         sc = sc.merge(themes, on="scrutin_uid", how="left")
     else:
         sc["theme"] = None
 
     cols_sc = ["scrutin_uid", "type_vote", "code_type_vote", "initiateur_type"]
-    cols_sc += ["initiateur_groupe", "auteur_id", "gouvernement_ref", "theme"]
+    cols_sc += ["initiateur_groupe", "auteur_id", "gouvernement_ref", "theme", "texte_cle"]
+    cols_sc += ["amendements_identiques", "amendement_suppression"]
     df = labels.merge(sc[cols_sc], on="scrutin_uid", how="left")
 
     blocs = referentiel("blocs.csv").set_index("groupe_ref")["bloc"]
     soutiens = referentiel("soutiens.csv")
     cle_soutien = set(zip(soutiens["gouvernement_ref"], soutiens["groupe_ref"], strict=True))
     soutient = pd.Series(
-        [(g, r) in cle_soutien for g, r in zip(df["gouvernement_ref"], df["groupe_ref"], strict=True)],
+        [
+            (g, r) in cle_soutien
+            for g, r in zip(df["gouvernement_ref"], df["groupe_ref"], strict=True)
+        ],
         index=df.index,
     )
     soutient_init = pd.Series(
-        [(g, r) in cle_soutien for g, r in zip(df["gouvernement_ref"], df["initiateur_groupe"], strict=True)],
+        [
+            (g, r) in cle_soutien
+            for g, r in zip(df["gouvernement_ref"], df["initiateur_groupe"], strict=True)
+        ],
         index=df.index,
     )
     df["bloc_depute"] = df["groupe_ref"].map(blocs)
@@ -353,6 +409,25 @@ def construire_variables(
             how="left",
         )
     )
+    a_garder = {
+        "groupe_dissidence": (["groupe_ref"], "gd_", "90j"),
+        "depute_texte": (["depute_id", "texte_cle"], "dt_", "total"),
+        "groupe_texte": (["groupe_ref", "texte_cle"], "gt_", "total"),
+        "depute_initiateur": (["depute_id", "initiateur_groupe"], "di_", "total"),
+        "depute_theme": (["depute_id", "theme"], "dth_", "total"),
+    }
+    for nom, (cles_h, pre, fen) in a_garder.items():
+        cols = [f"{pre}n_{fen}", f"{pre}k_{fen}"]
+        df = df.merge(h[nom][[*cles_h, "jour", *cols]], on=[*cles_h, "jour"], how="left")
+        df[f"{pre}taux"] = df[cols[1]] / df[cols[0]].replace(0, np.nan)
+        df[f"{pre}n"] = df[cols[0]].fillna(0)
+    df["taux_dissidence_groupe_90j"] = df["gd_taux"]
+    df["taux_dissidence_depute_texte"] = df["dt_taux"]
+    df["n_votes_depute_texte"] = df["dt_n"]
+    df["taux_dissidence_groupe_texte"] = df["gt_taux"]
+    df["taux_dissidence_depute_initiateur"] = df["di_taux"]
+    df["n_votes_depute_initiateur"] = df["di_n"]
+    df["taux_dissidence_depute_theme"] = df["dth_taux"]
     for f in FENETRES_JOURS:
         df[f"taux_dissidence_depute_{f}"] = df[f"k_{f}"] / df[f"n_{f}"].replace(0, np.nan)
     df["n_votes_depute_90j"] = df["n_90j"]
@@ -372,11 +447,16 @@ def construire_variables(
 def charger_themes(hemi: Path) -> pd.DataFrame | None:
     if not (hemi / "scrutins.parquet").exists():
         return None
-    return duckdb.connect().execute(
-        f"SELECT s.scrutin_uid, any_value(t.categorie) AS theme "
-        f"FROM '{hemi / 'scrutins.parquet'}' s JOIN '{hemi / 'themes.parquet'}' t USING (dossier_ref) "
-        f"GROUP BY 1"
-    ).df()
+    return (
+        duckdb.connect()
+        .execute(
+            f"SELECT s.scrutin_uid, any_value(t.categorie) AS theme "
+            f"FROM '{hemi / 'scrutins.parquet'}' s "
+            f"JOIN '{hemi / 'themes.parquet'}' t USING (dossier_ref) "
+            f"GROUP BY 1"
+        )
+        .df()
+    )
 
 
 def main(an: Path, hemi: Path, labels_path: Path, sortie: Path) -> None:

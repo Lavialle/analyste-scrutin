@@ -2,7 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from analyste_scrutin.data.features import FEATURES, INTERDITES, historiques, type_vote
+from analyste_scrutin.data.features import (
+    FEATURES,
+    INTERDITES,
+    historiques,
+    texte_cle,
+    type_vote,
+)
 
 
 def labels(lignes: list[tuple]) -> pd.DataFrame:
@@ -18,7 +24,12 @@ def labels(lignes: list[tuple]) -> pd.DataFrame:
         egalite=False,
         motif_exclusion=None,
         initiateur_groupe="G1",
+        texte_cle="projet de loi x",
+        theme="economie",
     )
+
+
+CLES_HIST = ("depute_id", "groupe_ref", "autre", "texte_cle", "initiateur_groupe", "theme", "jour")
 
 
 def ligne(h: pd.DataFrame, **cles: str) -> pd.Series:
@@ -87,11 +98,23 @@ def test_perturber_le_jour_cible_ne_change_aucune_variable() -> None:
     for nom in avant:
         a = avant[nom].assign(jour=pd.to_datetime(avant[nom]["jour"]))
         b = apres[nom].assign(jour=pd.to_datetime(apres[nom]["jour"]))
-        cles = [c for c in a.columns if c in ("depute_id", "groupe_ref", "autre", "jour")]
+        cles = [c for c in a.columns if c in CLES_HIST]
         a = a[a["jour"] == jours[-1]].sort_values(cles).reset_index(drop=True)
         b = b[b["jour"] == jours[-1]].sort_values(cles).reset_index(drop=True)
         assert len(a) > 0
         pd.testing.assert_frame_equal(a, b, check_dtype=False)
+
+
+def test_texte_cle() -> None:
+    titres = pd.Series(
+        [
+            "l'amendement n° 12 de M. X à l'article 2 du projet de loi de finances pour 2025 "
+            "(première lecture).",
+            "la motion de censure",
+        ]
+    )
+    assert texte_cle(titres).tolist()[0] == "projet de loi de finances pour 2025"
+    assert pd.isna(texte_cle(titres).iloc[1])
 
 
 @pytest.mark.parametrize(
