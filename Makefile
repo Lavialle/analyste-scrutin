@@ -1,4 +1,4 @@
-.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel
+.PHONY: install install-train format lint typecheck test check guard-cloud export-hemi fetch-an labels variables entrainer regler noter derive wheel-local push-wheel pipeline-local compiler
 .DEFAULT_GOAL := check
 
 # Open data AN, 16e et 17e législatures -> data/an/*.parquet (zips mis en cache dans data/an/zips)
@@ -62,3 +62,10 @@ wheel-local:
 
 push-wheel:
 	uv run python -m analyste_scrutin.pipeline.wheel publier
+
+# Étapes 1 à 4 avec la barrière 1, exécutées par kfp.local (XGB_DEVICE=cuda pour le GPU)
+pipeline-local:
+	uv run python -m analyste_scrutin.pipeline.pipeline local
+
+compiler:
+	uv run python -m analyste_scrutin.pipeline.pipeline compiler
