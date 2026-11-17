@@ -36,15 +36,16 @@ class EndpointHandler:
     @torch.inference_mode()
     def generer(self, messages: list[dict[str, str]], parametres: dict[str, Any]) -> str:
         entree = self.tokenizer.apply_chat_template(
-            messages, add_generation_prompt=True, return_tensors="pt"
+            messages, add_generation_prompt=True, return_tensors="pt", return_dict=True
         ).to(self.model.device)
         sortie = self.model.generate(
-            entree,
+            **entree,
             eos_token_id=self.tokenizer.eos_token_id,
             pad_token_id=self.tokenizer.eos_token_id,
             **(PARAMETRES | parametres),
         )
-        return str(self.tokenizer.decode(sortie[0, entree.shape[1] :], skip_special_tokens=True))
+        debut = entree["input_ids"].shape[1]
+        return str(self.tokenizer.decode(sortie[0, debut:], skip_special_tokens=True))
 
     def __call__(self, data: dict[str, Any]) -> dict[str, list[Any]]:
         parametres = data.get("parameters") or {}
