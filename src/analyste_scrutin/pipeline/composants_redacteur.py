@@ -70,9 +70,8 @@ def evaluer(
     import json
     from pathlib import Path
 
-    from analyste_scrutin.redacteur.dataset import Generateur
+    from analyste_scrutin.redacteur.dataset import Generateur, lire_jsonl
     from analyste_scrutin.redacteur.evaluation import barriere_2, noter, synthese
-    from analyste_scrutin.redacteur.lora import lire_jsonl
 
     lignes = noter(lire_jsonl(Path(eval_.path)), lire_jsonl(Path(notes.path)), Generateur().juger)
     Path(resultats.path).write_text(
