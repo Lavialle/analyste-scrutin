@@ -31,6 +31,9 @@ def test_registre_conditionne_a_la_barriere_2_et_gpu_sur_vertex(tmp_path: Path) 
         nom for nom, e in executeurs.items() if "accelerator" in e["container"].get("resources", {})
     }
     assert gpu == {"exec-finetuner", "exec-generer-notes"}
+    for nom in gpu:
+        env = {v["name"]: v["value"] for v in executeurs[nom]["container"].get("env", [])}
+        assert env.get("LD_LIBRARY_PATH") == "/usr/local/nvidia/lib64"
 
 
 def test_paquets_gpu_alignes_sur_le_groupe_train() -> None:

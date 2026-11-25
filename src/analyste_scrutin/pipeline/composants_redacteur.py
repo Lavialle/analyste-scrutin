@@ -35,6 +35,7 @@ def finetuner(
 
     from analyste_scrutin.redacteur import lora
 
+    lora.exiger_cuda()
     params = json.loads(params_lora or "{}")
     resultats = lora.finetuner(
         Path(train.path), Path(adaptateur.path), Path(journaux.path), modele_base, params
@@ -54,6 +55,7 @@ def generer_notes(
 
     from analyste_scrutin.redacteur import lora
 
+    lora.exiger_cuda()
     sorties = lora.generer_notes(Path(eval_.path), Path(adaptateur.path), modele_base)
     Path(notes.path).write_text("".join(json.dumps(s, ensure_ascii=False) + "\n" for s in sorties))
 

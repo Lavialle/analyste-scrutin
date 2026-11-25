@@ -40,6 +40,7 @@ PAQUETS_GPU = [
     "tensorboard==2.21.0",
 ]
 DATASET_GCS = f"gs://{GCP_BUCKET_NAME}/redacteur/dataset"
+PILOTE_NVIDIA = "/usr/local/nvidia/lib64"
 
 
 def construire(cible: Cible) -> Callable[..., Any]:
@@ -83,6 +84,8 @@ def construire(cible: Cible) -> Callable[..., Any]:
             for tache in (f, g):
                 tache.set_accelerator_type(GCP_ACCELERATOR).set_accelerator_limit(1)
                 tache.set_cpu_limit("8").set_memory_limit("30G")
+                # Vertex monte le pilote ici sans l'ajouter au chemin : l'image slim ne le voit pas
+                tache.set_env_variable("LD_LIBRARY_PATH", PILOTE_NVIDIA)
 
     return pipeline
 

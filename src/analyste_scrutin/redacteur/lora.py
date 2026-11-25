@@ -30,6 +30,11 @@ PARAMS_LORA: dict[str, Any] = {
 }
 
 
+def exiger_cuda() -> None:
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA invisible : le T4 serait facturé pour un calcul sur CPU")
+
+
 def lire_jsonl(chemin: Path) -> list[dict[str, Any]]:
     return [json.loads(ligne) for ligne in chemin.read_text().splitlines() if ligne.strip()]
 
