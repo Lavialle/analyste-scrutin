@@ -151,7 +151,7 @@ class Outils:
             LEFT JOIN deputes d ON d.id = m.acteur_ref
             LEFT JOIN labels l ON l.scrutin_uid = m.scrutin_uid AND l.depute_id = m.acteur_ref
             LEFT JOIN blocs b ON b.groupe_ref = l.groupe_ref AND b.legislature = l.legislature
-            WHERE m.scrutin_uid = ? ORDER BY groupe, depute
+            WHERE m.scrutin_uid = ? ORDER BY groupe, d.prenom, d.nom
             """,
             [scrutin_uid],
         )
@@ -232,7 +232,7 @@ class Outils:
                    l.depute_id, l.vote, l.mise_au_point
             FROM labels l LEFT JOIN deputes d ON d.id = l.depute_id
             WHERE l.scrutin_uid = ? AND l.groupe_ref = ? AND l.dissident = 1 AND NOT l.exclu
-            ORDER BY depute
+            ORDER BY d.prenom, d.nom
             """,
             [scrutin_uid, groupe_ref],
         )
