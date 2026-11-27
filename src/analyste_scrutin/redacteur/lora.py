@@ -127,8 +127,9 @@ def finetuner(
 
 
 def generer_notes(
-    eval_: Path, adaptateur: Path, modele_base: str, lot: int = 8
+    eval_: Path, adaptateur: Path, modele_base: str, lot: int = 4
 ) -> list[dict[str, Any]]:
+    # T4 (14,5 Go) : 7,6 Go de poids fp16 + ~0,4 Mo de cache KV par jeton ; 8 × 2000 jetons sature
     exemples = lire_jsonl(eval_)
     sorties: list[dict[str, Any]] = [{"uid": e["uid"]} for e in exemples]
     # Un modèle à la fois sur le GPU : la base (dossier vide), puis la base + LoRA fusionné
