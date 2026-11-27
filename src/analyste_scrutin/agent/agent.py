@@ -1,8 +1,10 @@
+import random
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from langfuse import get_client, observe
 
 from analyste_scrutin.agent.outils import Outils
@@ -16,6 +18,7 @@ from analyste_scrutin.constants import (
 from analyste_scrutin.redacteur.consignes import CONSIGNE_STYLE, SCHEMA_FAITS, message_redacteur
 
 MAX_TOURS = 6
+ESSAIS = 6
 
 CONSIGNE_AGENT = """Tu es l'analyste de scrutin de l'Assemblée nationale. On te donne l'identifiant
 d'un scrutin. Ta mission : expliquer ses votes les plus inattendus.
@@ -108,6 +111,19 @@ def client_gemini() -> Any:
     return genai.Client(vertexai=True, project=GCP_PROJECT_ID, location=GEMINI_LOCATION)
 
 
+def generer_contenu(client: Any, **requete: Any) -> types.GenerateContentResponse:
+    # 429 (quota par minute ou capacité partagée de la région global) : attente croissante
+    for essai in range(ESSAIS):
+        try:
+            reponse: types.GenerateContentResponse = client.models.generate_content(**requete)
+            return reponse
+        except errors.ClientError as e:
+            if e.code != 429 or essai == ESSAIS - 1:
+                raise
+            time.sleep(min(90, 10 * 2**essai) + random.random() * 5)
+    raise AssertionError("inatteignable")
+
+
 class Agent:
     def __init__(self, outils: Outils, client: Any | None = None) -> None:
         self.outils = outils
@@ -117,8 +133,8 @@ class Agent:
     def _gemini(
         self, contenus: list[types.Content], config: types.GenerateContentConfig
     ) -> types.GenerateContentResponse:
-        reponse = self.client.models.generate_content(
-            model=GEMINI_ORCHESTRATOR_MODEL, contents=contenus, config=config
+        reponse = generer_contenu(
+            self.client, model=GEMINI_ORCHESTRATOR_MODEL, contents=contenus, config=config
         )
         usage = reponse.usage_metadata
         get_client().update_current_generation(
@@ -160,7 +176,8 @@ class Agent:
                     level="WARNING", status_message=f"endpoint indisponible : {e}"[:500]
                 )
         # Repli de la spec : Gemini Flash avec la consigne de style
-        reponse = self.client.models.generate_content(
+        reponse = generer_contenu(
+            self.client,
             model=GEMINI_ORCHESTRATOR_MODEL,
             contents=message_redacteur(faits),
             config=types.GenerateContentConfig(

@@ -1,7 +1,8 @@
 from types import SimpleNamespace
 from typing import Any
 
-from google.genai import types
+import pytest
+from google.genai import errors, types
 
 from analyste_scrutin.agent.agent import MAX_TOURS, Agent
 
@@ -111,3 +112,41 @@ def test_consigne_selon_la_version_servie() -> None:
     assert base[0]["role"] == "system" and "rédacteur" in base[0]["content"]
     [lora] = messages_redacteur(FAITS, "lora")
     assert lora["role"] == "user" and lora["content"].startswith(CONSIGNE_LORA)
+
+
+def test_analyse_reprend_apres_un_429(monkeypatch: Any) -> None:
+    import analyste_scrutin.agent.agent as module
+
+    attentes: list[float] = []
+    monkeypatch.setattr(module.time, "sleep", attentes.append)
+    client = FauxGemini([appel("rediger", faits=FAITS), texte("note")])
+    rejoue = client.generate_content
+    pannes = [errors.ClientError(429, {"error": {"message": "RESOURCE_EXHAUSTED"}})] * 2
+
+    def instable(**requete: Any) -> Any:
+        if pannes:
+            raise pannes.pop()
+        return rejoue(**requete)
+
+    client.models = SimpleNamespace(generate_content=instable)
+    analyse = Agent(FauxOutils(), client).analyser("S1")  # type: ignore[arg-type]
+
+    assert analyse.note == "note"
+    assert len(attentes) == 2 and attentes[0] < attentes[1]
+
+
+def test_autres_erreurs_gemini_non_reessayees(monkeypatch: Any) -> None:
+    import analyste_scrutin.agent.agent as module
+
+    attentes: list[float] = []
+    monkeypatch.setattr(module.time, "sleep", attentes.append)
+    appels = []
+
+    def refuse(**_: Any) -> Any:
+        appels.append(1)
+        raise errors.ClientError(403, {"error": {"message": "PERMISSION_DENIED"}})
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=refuse))
+    with pytest.raises(errors.ClientError):
+        Agent(FauxOutils(), client).analyser("S1")  # type: ignore[arg-type]
+    assert len(appels) == 1 and attentes == []

@@ -1,9 +1,7 @@
 import argparse
 import hashlib
 import json
-import random
 import threading
-import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -13,7 +11,7 @@ import duckdb
 from google.genai import errors, types
 from langfuse import get_client, observe
 
-from analyste_scrutin.agent.agent import client_gemini
+from analyste_scrutin.agent.agent import client_gemini, generer_contenu
 from analyste_scrutin.agent.outils import Outils
 from analyste_scrutin.constants import GEMINI_ORCHESTRATOR_MODEL, GEMINI_TEACHER_MODEL
 from analyste_scrutin.redacteur.consignes import CONSIGNE_STYLE, exemple_chat, message_redacteur
@@ -29,7 +27,6 @@ QUOTAS = {
 }
 MOTS_MIN, MOTS_MAX = 90, 260
 INTERDITS = ["vrai vote", "consigne"]
-ESSAIS = 6
 PART_EVAL = 10  # 1 scrutin sur 10, par hachage de l'uid : stable quand le dataset grossit
 
 SCHEMA_VERDICT = {
@@ -87,18 +84,7 @@ class Generateur:
         self.client = client or client_gemini()
 
     def _appeler(self, **requete: Any) -> types.GenerateContentResponse:
-        # 429 (quota par minute, surtout sur le modèle Pro en preview) : attente croissante
-        for essai in range(ESSAIS):
-            try:
-                reponse: types.GenerateContentResponse = self.client.models.generate_content(
-                    **requete
-                )
-                return reponse
-            except errors.ClientError as e:
-                if e.code != 429 or essai == ESSAIS - 1:
-                    raise
-                time.sleep(min(90, 10 * 2**essai) + random.random() * 5)
-        raise AssertionError("inatteignable")
+        return generer_contenu(self.client, **requete)
 
     @observe(name="professeur", as_type="generation")
     def ecrire_note(self, faits: dict[str, Any]) -> str:
