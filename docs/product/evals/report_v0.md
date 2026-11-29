@@ -52,6 +52,8 @@ The shorter cases (alignment, alliance) are where drafts fall under 120 words.
 - the drafter is Haiku, not Gemini Flash;
 - its cases are well formed.
 
+**Measured since on real votes** (pipeline 2, 27 November 2026, 30 eval votes of the drafter's dataset, Gemini Flash judge plus form checks): our LoRA drafter (Phi-3.5-mini) keeps **15 of 30 notes (50 %, 95 % CI [33 %; 67 %])** faithful and well formed, against 1 of 30 for the base model (McNemar p ≈ 1e-4). It is a judge's criterion on another drafter, not two graders on Gemini Flash: the 60 % on real notes is still to be measured in the shadow pilot.
+
 ## 2. The three most frequent misses
 | # | What went wrong (one line) | Example case id | Which component | What it becomes in `spec.md` v2 |
 |---|---|---|---|---|

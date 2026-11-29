@@ -6,7 +6,7 @@
 
 **Hypotheses** (one per business metric of `05_metrics.md` §4):
 
-1. If analysts get an agent draft for the in-scope notes, the **median delay from the end of the sitting to the note sent** moves from about 14 h to **under 2 h** by 26 February 2027. This must hold without false claims about a named MP reaching a client (stop at one), and without client corrections exceeding 1 per 100 notes in a week.
+1. If analysts get an agent draft for the in-scope notes, the **median delay from the results' publication to the note sent** moves from about 14 h after the vote to **under 2 h** by 26 February 2027. This must hold without false claims about a named MP reaching a client (stop at one), and without client corrections exceeding 1 per 100 notes in a week.
 2. If analysts get an agent draft, **analyst minutes per votes section** fall from 30 to at most **18 (−40 %)** by 26 February 2027. Rubber-stamping (drafts approved unchanged in under one minute) must not rise above the shadow weeks' level.
 3. If clients receive a same-evening sample note during the shadow pilot, **at least 18 of 150 (12 %) pre-order the module** by 29 January 2027, without any complaint that the sample contained a false claim.
 

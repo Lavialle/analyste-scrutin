@@ -1,6 +1,6 @@
 # 01 — Problem statement
 
-**Team:** [names] · **Agent:** own idea (IMEH, "votes to watch") · **Last updated:** 25 November 2026
+**Team:** ALAN · **Agent:** own idea (IMEH, "votes to watch") · **Last updated:** 25 November 2026
 
 > Every number says where it comes from: **measured** (our pipeline on the Assemblée nationale open data), **analogy** (a comparable, with its source) or **guess** (and how we will test it). IMEH is a fictional company: all its numbers are guesses.
 

@@ -2,7 +2,7 @@
 
 > Built from `01_problem_statement.md`, `02_sizing.xlsx` and `02_investment_memo.md`. IMEH is fictional: its numbers are guesses, labelled as such. Model numbers are measured on Assemblée nationale open data.
 
-**Team:** [names] · **Starting point:** bring your own (`00_pitch.md`) · **Version:** v2, 26 November 2026 (sections 9 and 10 from synthetic personas)
+**Team:** ALAN · **Starting point:** bring your own (`00_pitch.md`) · **Version:** v2, 26 November 2026 (sections 9 and 10 from synthetic personas)
 
 ## 1. Problem, user, do-nothing  *(from 01)*
 - **Problem in one sentence:** IMEH's monitoring analysts spend about **30 minutes per session note** finding and checking the unexpected votes, about **€144k a year**. Notes on evening sittings reach clients **about 14 hours after the vote**.
@@ -18,7 +18,7 @@
 | 2 | **Find the unexpected votes** among hundreds of positions ⚠ | analyst | 8 | Unknown; the loyalty rule finds none at 30 % precision (measured) | ~€100; the client misses the vote that mattered | **Automate**: classical ML scores every MP. It fails test 7 (the world changes fast: groups recompose), so we retrain each semester and watch drift | L4 | 0 | Recall at 30 % precision (0.29, measured) |
 | 3 | **Check why**: history, group cohesion, vote corrections ⚠ | analyst | 14 | ~1 % of notes with a wrong fact reaching the client (guess, sizing row 26) | up to €1,200 on a major bill (sizing row 31) | **Augment**: the agent fetches the facts. It fails test 4 (diverse background knowledge), so the analyst sees the full ranked list | L3 | 2 | Share of drafts whose facts pass the fact check |
 | 4 | Write the votes section | analyst | 8 | same as step 3 | same | **Augment**: the agent drafts. It fails test 6 (no tolerance for error on a named person), so a person approves | L2 | 4 | Share of drafts sent without a major edit (target 60 %) |
-| 5 | Approve and send the note | analyst | — | — | IMEH answers for what it sends | **Keep human**: fails tests 5 and 6 (explanation, no tolerance for error) | person only | — | Median delay from the end of the sitting to the note sent |
+| 5 | Approve and send the note | analyst | — | — | IMEH answers for what it sends | **Keep human**: fails tests 5 and 6 (explanation, no tolerance for error) | person only | — | Median delay from the results' publication to the note sent |
 | 6 | Answer a request to forecast a named MP's vote | analyst, sometimes | — | 70 % of flagged MPs do not dissent (measured at 30 % precision) | ~€10,000: lobbying targeted on a wrong forecast (sizing row 32) | **Never**: out of scope by decision | — | — | Forecasts sent: 0 |
 
 **Where the pain sits (the two steps):** steps 2 and 3, finding the unexpected votes and checking why: 22 of the 30 minutes.
