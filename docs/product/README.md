@@ -25,21 +25,21 @@ Assignments are in [`assignments/`](../../assignments/); supporting documents ar
 |---|---|---|
 | [`assignments/00_pitch.md`](../../assignments/00_pitch.md) | before S3, own idea | done |
 | [`assignments/01_problem_statement.md`](../../assignments/01_problem_statement.md) | S1–S2, Assignment 1 | done |
-| [`docs/product/governance.md`](governance.md) | one section per session | S1 to S8 written; switch test date to fill |
+| [`docs/product/governance.md`](governance.md) | one section per session | S1 to S8 written; switch tested 29 Nov 2026 |
 | [`assignments/02_sizing.xlsx`](../../assignments/02_sizing.xlsx) | S2, Assignment 2 | done (guesses labelled) + tab "Do-nothing and year 2" |
 | [`assignments/02_investment_memo.md`](../../assignments/02_investment_memo.md) | S2, Assignment 2 | CONDITIONAL GO: €58k year 1, €148k from year 2, do-nothing −€72k a year; competitors' prices |
 | [`assignments/03_product_brief.md`](../../assignments/03_product_brief.md) | S3 | v2; §9 from synthetic personas |
 | [`assignments/03_ai_lean_canvas.md`](../../assignments/03_ai_lean_canvas.md) | S3 | done |
 | [`assignments/03_user_research.md`](../../assignments/03_user_research.md) | S3 | done with **synthetic personas (LLMs)**, labelled as such; transcripts in [`docs/product/user_research_synthetic/`](user_research_synthetic/) |
-| [`assignments/03_prototype_link.md`](../../assignments/03_prototype_link.md) | S3 | done; screenshot to add |
+| [`assignments/03_prototype_link.md`](../../assignments/03_prototype_link.md) | S3 | done, with a screenshot |
 | [`docs/product/spec.md`](spec.md) | S3–S4, final | v2 |
 | [`assignments/04_architecture.md`](../../assignments/04_architecture.md) | S4 | done; [to build] items marked |
 | [`docs/product/evals/README.md`](evals/README.md), [`evals/judge_prompt.txt`](evals/judge_prompt.txt) | S5 | guideline and judge v2; agreement measured with **LLM graders (synthetic)** |
 | [`docs/product/evals/eval_set_v0.csv`](evals/eval_set_v0.csv) | S3–S4 | 50 **synthetic** cases (rules, fictional MPs); v1 with real votes to come |
 | [`docs/product/evals/report_v0.md`](evals/report_v0.md), [`evals/run_v0/`](evals/run_v0/) | S4 | done: **synthetic run, LLM-as-a-judge**; 28 of 40 sendable (70 %), 10 of 10 refusals |
 | [`assignments/05_metrics.md`](../../assignments/05_metrics.md) | S5 | done |
-| [`assignments/06_07_experiments_operations.md`](../../assignments/06_07_experiments_operations.md) | S6–S7 | done; switch test date to fill |
-| `assignments/08_launch_memo.md` | S8 | done |
+| [`assignments/06_07_experiments_operations.md`](../../assignments/06_07_experiments_operations.md) | S6–S7 | done; switch tested 29 Nov 2026 |
+| [`assignments/08_launch_memo.md`](../../assignments/08_launch_memo.md) | S8 | done |
 | `/prototype` → `analyste-scrutin` | from S4 | this repository (see the link above) |
 
 Pitch slides and the demo video are not in Git (course rule).

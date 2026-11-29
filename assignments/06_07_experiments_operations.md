@@ -6,7 +6,7 @@
 
 **Hypotheses** (one per business metric of `05_metrics.md` §4):
 
-1. If analysts get an agent draft for the in-scope notes, the **median delay from the end of the sitting to the note sent** moves from about 14 h to **under 2 h** by 26 February 2027. This must hold without false claims about a named MP reaching a client (stop at one), and without client corrections exceeding 1 per 100 notes in a week.
+1. If analysts get an agent draft for the in-scope notes, the **median delay from the results' publication to the note sent** moves from about 14 h after the vote to **under 2 h** by 26 February 2027. This must hold without false claims about a named MP reaching a client (stop at one), and without client corrections exceeding 1 per 100 notes in a week.
 2. If analysts get an agent draft, **analyst minutes per votes section** fall from 30 to at most **18 (−40 %)** by 26 February 2027. Rubber-stamping (drafts approved unchanged in under one minute) must not rise above the shadow weeks' level.
 3. If clients receive a same-evening sample note during the shadow pilot, **at least 18 of 150 (12 %) pre-order the module** by 29 January 2027, without any complaint that the sample contained a false claim.
 
@@ -122,7 +122,7 @@ Built with a fifth Streamlit page reading DuckDB, plus Langfuse's own views.
 | 3 · The action | *facts only* (suggest-only: ranked list and facts, no draft) → *off* (panel hidden); redeploy the previous prompt or model version if a release caused it |
 | 4 · Time to execute | under 15 minutes |
 | 5 · What people see | analysts: a banner "drafts paused", then the panel disappears; clients: nothing changes, notes are written by hand as before |
-| 6 · Last tested | planned 25 November 2026 on the prototype (laptop as staging), by [names]. Real date: [to fill] |
+| 6 · Last tested | tested on 29 November 2026 on the prototype (laptop as staging) by team ALAN: drafts → facts only → off, each switch checked on the *Note de l'analyste* page in under 10 seconds (`MODE_REDACTION` set, app restarted). Next test: 4 January 2027 |
 
 ## §5 Own the system — the five owners
 

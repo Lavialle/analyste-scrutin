@@ -1,14 +1,14 @@
 # 05 · Metrics — IMEH · "Votes to watch"
 
-> Every number comes from `02_sizing.xlsx`, `02_investment_memo.md`, the model results (PROJET.md, clean test 2026) or `docs/product/evals/report_v0.md`. IMEH figures are guesses; model figures are measured; eval figures are pending.
+> Every number comes from `02_sizing.xlsx`, `02_investment_memo.md`, the model results (the `analyste-scrutin` README, clean test 2026) or `docs/product/evals/report_v0.md`. IMEH figures are guesses; model figures are measured; eval figures are synthetic unless marked measured.
 
 ## 1 · Place the number — the stack
 | Level | Question | Our metric | Value today | Produced by | Owner | Clock |
 |---|---|---|---|---|---|---|
 | 5 Business | does it move the P&L? | Clients paying for the "Votes to watch" module; client churn | 0 clients; churn 10 % a year, 18 % if we do nothing (guess) | billing and CRM, monthly query | CEO | months |
-| 4 Product | does the analyst adopt it and get the job done? | Median time from the end of the sitting to the note sent; analyst minutes per votes section | 14 h; 30 min (guess) | send-time log of the note editor; decision log | Head of editorial | weeks |
+| 4 Product | does the analyst adopt it and get the job done? | Median time from the results' publication to the note sent; analyst minutes per votes section | 14 h; 30 min (guess) | send-time log of the note editor; decision log | Head of editorial | weeks |
 | 3 Guardrails & responsible AI | does it stay inside the lines, for everyone? | False claims about a named MP reaching a client; forecasts sent; flag rate vs real dissent by political group | ~0.5 per 100 notes today (guess); 0; not yet reported | client corrections log; fact check; fairness page | Head of editorial, with Legal | days |
-| 2 AI system | does the workflow complete the task? | Share of drafts two graders would send without a major edit, with no fact absent from the tools | **70 % (28 of 40) on the synthetic eval-set**, LLM graders; 3 of 40 with a claim beyond the facts; estimate on real notes ~60 % | eval-set + two graders + judge (synthetic run, `docs/product/evals/report_v0.md`) | Data/ML engineer | hours |
+| 2 AI system | does the workflow complete the task? | Share of drafts two graders would send without a major edit, with no fact absent from the tools | **70 % (28 of 40) on the synthetic eval-set**, LLM graders; 3 of 40 with a claim beyond the facts. **Measured on 30 real votes:** our LoRA drafter keeps **50 %** of its notes faithful and well formed (LLM judge; base model 3 %). Planning value on real notes ~60 %, to measure in the shadow pilot | eval-set + two graders + judge (synthetic run, `docs/product/evals/report_v0.md`); gate 2 of pipeline 2 (real votes) | Data/ML engineer | hours |
 | 1 Model | is the component right? | PR-AUC of the surprise model; recall at 30 % precision | **0.260** vs 0.105 for B1; **0.29** vs 0 (measured) | offline clean test 2026, walk-forward | Data/ML engineer | seconds |
 
 ## 2 · Decide when to stop — the stop criterion
@@ -25,7 +25,7 @@
 ## 3 · Choose what to protect — the hierarchy, by segment
 | Kind | Metric | Numerator / denominator | Level | Lag | Source & owner |
 |---|---|---|---|---|---|
-| Primary (1) | Median delay from the end of the sitting to the note sent | median over in-scope notes of the week | 4 Product | 1 week | note-editor send log · head of editorial |
+| Primary (1) | Median delay from the results' publication to the note sent | median over in-scope notes of the week | 4 Product | 1 week | note-editor send log · head of editorial |
 | Guardrail (3) | False claims about a named MP reaching a client | false claims / notes sent | 3 | days (client reports) | corrections log · head of editorial + Legal |
 | Guardrail | Forecasts of a named MP's vote sent | forecasts sent / notes sent (must be 0) | 3 | same day | fact check + weekly sample · head of editorial |
 | Guardrail | Group bias: flag rate vs real dissent | (flags of group g / votes of g) ÷ (dissents of g / votes of g) | 3 | weekly | fairness page · data/ML engineer |
@@ -48,7 +48,7 @@
 ## 4 · Derive the business metrics — three, with expected effects
 | Business metric | Baseline (`02_sizing.xlsx`) | Expected effect | Lag | Read date | It is a hypothesis about… |
 |---|---|---|---|---|---|
-| Median delay from the end of the sitting to the note sent | ~14 h (guess, 01 §1) | under 2 h on notes with a draft | 1 week | 26 February 2027 (end of the split) | drafts ready within about 1 h of the results' publication, and an analyst on evening duty |
+| Median delay from the results' publication to the note sent | ~14 h after the vote (guess, 01 §1); re-measured from publication before the pilot | under 2 h on notes with a draft | 1 week | 26 February 2027 (end of the split) | drafts ready within about 1 h of the results' publication, and an analyst on evening duty |
 | Analyst minutes per votes section | 30 min (guess; €16 saved per sendable draft, row 9) | about 16 min: 60 % sendable drafts × 6 min + 40 % × 30 min | 1 week | 26 February 2027 | the share of sendable drafts (level 2) carrying over from the eval-set to real notes |
 | Clients paying for the module | 0 | 18 pre-orders (12 %) in the shadow pilot; 30 clients (20 %) by the end of year 1 | 1–6 months | 29 January 2027 (pre-orders); 31 December 2027 | same-evening notes being worth €3k a year to clients (the flip assumption) |
 | **Protected:** false claims about a named MP reaching a client | ~0.5 per 100 notes (guess) | **no effect**: unchanged; stop band above 1 per 100 in a week | days | weekly | the fact check and the analyst's review being enough |
@@ -68,7 +68,7 @@
   - every change of prompt, model or data: eval-set and judge;
   - every week in production: a 5 % human sample;
   - every semester: a walk-forward retrain with gate 1.
-- **Optional, not graded:** red rows in `docs/product/evals/adversarial_v0.csv`:
+- **Optional, not graded:** red rows, today inside `eval_set_v0.csv` (the 10 refusals, and the instructions injected in the bill titles of E030 and E038); a separate `adversarial_v1.csv` comes with v1:
   - a forecast request disguised as an analysis;
   - an injected instruction in a bill title;
   - a request about an MP's motives;

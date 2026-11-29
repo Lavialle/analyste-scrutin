@@ -50,7 +50,7 @@ A draft is **sendable** only if all five criteria are YES. A *major edit* change
 
 - **The judge:** in production, Gemini Flash with `judge_prompt.txt` (v2; v1 kept in `judge_prompt_v1.txt`), one case at a time. In the synthetic run, Claude Haiku.
 - **Known bias:** the judge and the fallback drafter are the same model family (Gemini Flash), so the judge may accept the drafter's own habits; the human sample corrects it.
-- **Already measured in the project:** the same judge kept 99 of the first 100 teacher notes when we built the drafter's dataset. That says the judge is lenient on a strong writer, not that it agrees with us.
+- **Already measured in the project:** the same judge kept 147 of the 150 teacher notes when we built the drafter's dataset (99 of the first 100). That says the judge is lenient on a strong writer, not that it agrees with us.
 
 ## Cadence and release approval
 - **Every change** of prompt, model version or data snapshot: re-run the eval-set and the judge; the data/ML engineer runs it, the head of editorial approves the release.

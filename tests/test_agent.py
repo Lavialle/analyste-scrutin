@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from google.genai import errors, types
 
-from analyste_scrutin.agent.agent import MAX_TOURS, Agent
+from analyste_scrutin.agent.agent import MAX_TOURS, Agent, mode_redaction
 
 FAITS = {
     "scrutin": {"uid": "S1", "date": "2025-04-30", "titre": "article 4", "sort": "adopté"},
@@ -150,3 +150,22 @@ def test_autres_erreurs_gemini_non_reessayees(monkeypatch: Any) -> None:
     with pytest.raises(errors.ClientError):
         Agent(FauxOutils(), client).analyser("S1")  # type: ignore[arg-type]
     assert len(appels) == 1 and attentes == []
+
+
+def test_interrupteur_faits_seulement_sans_redaction() -> None:
+    client = FauxGemini([appel("surprises", scrutin_uid="S1"), appel("rediger", faits=FAITS)])
+    analyse = Agent(FauxOutils(), client, brouillon=False).analyser("S1")  # type: ignore[arg-type]
+
+    assert analyse.faits == FAITS and analyse.note == ""
+    assert len(client.requetes) == 2  # aucun appel au rédacteur
+
+
+@pytest.mark.parametrize(
+    ("valeur", "mode"), [(None, "brouillons"), ("faits", "faits"), ("off", "off"), ("oui", "off")]
+)
+def test_mode_redaction(monkeypatch: Any, valeur: str | None, mode: str) -> None:
+    if valeur is None:
+        monkeypatch.delenv("MODE_REDACTION", raising=False)
+    else:
+        monkeypatch.setenv("MODE_REDACTION", valeur)
+    assert mode_redaction() == mode

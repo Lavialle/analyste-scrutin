@@ -62,11 +62,11 @@ decision    : {trace_id, analyst_role, outcome: approved|edited|rejected, edit_s
 ## done_criteria
 - On the 100-case eval-set, at least **60 %** of drafts judged sendable without a major edit by two independent graders, and **zero** drafts with a fact absent from the tools' output (`03_product_brief.md` §7).
 - **Zero** drafts on the refusal cases (forecast requests, unknown votes, show-of-hands votes).
-- The switch moves to *facts only* and *off* in under 15 minutes, tested on the prototype.
+- The switch moves to *facts only* and *off* in under 15 minutes, tested on the prototype. [built: `MODE_REDACTION`, tested 29 November 2026]
 - `make check` passes (lint, types, tests, including the forbidden-features test).
 
 ## out_of_scope
 Forecasting a named MP's vote (never) · attributing a motive (never) · sending without a person · Senate and European Parliament · votes by show of hands · a client-facing chat · our own LoRA drafter in production (this time).
 
 ## eval_set
-`evals/eval_set_v0.csv`, 2026 public votes: 50 cases, then 100 in `evals/eval_set_v1.csv`, labelled by two of us before any run. Grading guideline in `evals/README.md`, judge prompt in `evals/judge_prompt.txt`, results in `evals/report_v0.md`.
+`evals/eval_set_v0.csv`: 50 **synthetic** cases (fictional MPs, labels written by `evals/scripts/make_cases.py` before any run); then 100 in `evals/eval_set_v1.csv`, adding real 2026 public votes labelled by two of us before any run. Grading guideline in `evals/README.md`, judge prompt in `evals/judge_prompt.txt`, results in `evals/report_v0.md`.
