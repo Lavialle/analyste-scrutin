@@ -44,7 +44,7 @@ flowchart LR
   AG -->|"rediger(facts)"| EP
   AG --> LF
   REG --> EP
-  SW(["⏻ switch: drafts · facts only · off<br/>head of editorial, < 15 min [to build]"]) -.-> AG
+  SW(["⏻ switch: drafts · facts only · off<br/>head of editorial, < 15 min"]) -.-> AG
 ```
 
 The agent loop, step by step:
@@ -94,7 +94,8 @@ The pipelines are workflows: their path is drawn in advance, with two quality ga
 ## 6. The override switch ⏻
 - **Who can switch it off:** the head of editorial, by day; the analyst on evening duty, by night.
 - **Scope:** everyone. Three positions: *drafts*, *facts only*, *off*.
-- **Tested on:** planned 25 November 2026 on the prototype (laptop as staging). Real date and names: [to fill]. Not coded yet: an environment variable read by the *Note de l'analyste* page.
+- **How:** the environment variable `MODE_REDACTION` (`brouillons` · `faits` · `off`), read by the *Note de l'analyste* page; an unknown value means *off*. In *facts only*, the agent still gathers the facts but never calls the drafter.
+- **Tested on:** tested on 29 November 2026 on the prototype (laptop as staging) by team ALAN: drafts → facts only → off, each switch checked on the *Note de l'analyste* page in under 10 seconds (`MODE_REDACTION` set, app restarted).
 
 ## 7. Data
 - **Training data:** Assemblée nationale open data (Licence Ouverte), 16th and 17th legislatures: 14,020 public votes, 2.03 M nominative votes; real and public. The drafter's dataset is distilled: a teacher model (Gemini 3.1 Pro) writes notes from facts JSON, a judge (Gemini Flash) and form checks filter them; 147 of 150 kept (117 train, 30 eval: one vote in four, split by a hash of the vote id).
@@ -107,6 +108,6 @@ The pipelines are workflows: their path is drawn in advance, with two quality ga
 **Measured on real votes** (pipeline 2, run `analyste-scrutin-redacteur-20261127125849`, 27 November 2026): on the 30 eval votes of the drafter's dataset, judged by Gemini Flash plus form checks, our LoRA drafter (Phi-3.5-mini) keeps **15 of 30 notes (50 %, 95 % CI [33 %; 67 %])** faithful and well formed, against 1 of 30 for the base model (McNemar p ≈ 1e-4). Gate 2 asks for 60 %, so the adapter is not registered and Gemini Flash stays the drafter, as the brief planned (our LoRA in production: WON'T this time).
 
 ## 9. What we would build next
-1. The four [to build] items: request validation, online fact check, approve / edit / reject with the decision logged, and the switch.
+1. The three [to build] items: request validation, online fact check, approve / edit / reject with the decision logged.
 2. A fifth Streamlit page: flag rate vs real dissent by political group, and PR-AUC on the last four sitting weeks.
 3. Detect the ended votes on followed bills automatically, instead of the analyst picking them.

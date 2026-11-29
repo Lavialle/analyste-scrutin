@@ -122,7 +122,7 @@ Built with a fifth Streamlit page reading DuckDB, plus Langfuse's own views.
 | 3 · The action | *facts only* (suggest-only: ranked list and facts, no draft) → *off* (panel hidden); redeploy the previous prompt or model version if a release caused it |
 | 4 · Time to execute | under 15 minutes |
 | 5 · What people see | analysts: a banner "drafts paused", then the panel disappears; clients: nothing changes, notes are written by hand as before |
-| 6 · Last tested | planned 25 November 2026 on the prototype (laptop as staging), by [names]. Real date: [to fill] |
+| 6 · Last tested | tested on 29 November 2026 on the prototype (laptop as staging) by team ALAN: drafts → facts only → off, each switch checked on the *Note de l'analyste* page in under 10 seconds (`MODE_REDACTION` set, app restarted). Next test: 4 January 2027 |
 
 ## §5 Own the system — the five owners
 

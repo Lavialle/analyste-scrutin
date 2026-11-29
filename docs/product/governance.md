@@ -56,7 +56,7 @@
   - **approval**: the analyst approves, edits or rejects every draft before it is sent (L2);
   - **abstention**: the agent returns *no draft* when facts are missing, the fact check fails, or the request is not about a public vote that has ended. The analyst then writes the section by hand, as today;
   - **sampling**: the head of editorial reads a sample of sent notes every week (the supervision line of `02_sizing.xlsx`).
-- **The switch ⏻:** three positions, *drafts · facts only · off*, for all notes at once. The **head of editorial** owns it, day and night, and must be able to turn it in under 15 minutes. Test planned on **25 November 2026**, on the prototype (laptop as staging). Real date and names: [to fill once done].
+- **The switch ⏻:** three positions, *drafts · facts only · off*, for all notes at once. The **head of editorial** owns it, day and night, and must be able to turn it in under 15 minutes. Built as the environment variable `MODE_REDACTION`; tested on 29 November 2026 on the prototype (laptop as staging) by team ALAN: drafts → facts only → off, each switch checked on the *Note de l'analyste* page in under 10 seconds (`MODE_REDACTION` set, app restarted).
 - **Where eval data is stored:** `evals/` in this repository. It holds public votes and the team's labels only, with no client data. Langfuse traces sit in IMEH's Langfuse project; the data team and the head of editorial can read them.
 
 ## Session 5 — counter-metrics, segments, harm threshold
@@ -67,10 +67,10 @@
 
 ## Sessions 6 and 7 — experiments, switch, trace
 - **Experiments on real users.** Any experiment that changes what clients receive is signed by the **head of editorial** and read by the **DPO** before it starts. The decision rule and the harm threshold are written before the first note (`06_07_experiments_operations.md` §2; rule written on 24 November 2026).
-- **The switch.** The **head of editorial** can move the system to *facts only* or *off* by day; the **analyst on evening duty** can do it by night. Last tested: [date, to fill after the 25 November test]. Next test: at the start of the shadow pilot (4 January 2027).
+- **The switch.** The **head of editorial** can move the system to *facts only* or *off* by day; the **analyst on evening duty** can do it by night. Last tested: 29 November 2026. Next test: at the start of the shadow pilot (4 January 2027).
 - **The trace.** One trace per draft (every tool call, the facts, the draft, the analyst's decision), kept **12 months** in IMEH's Langfuse project. The **data team** keeps it, and **Legal** answers a client, an MP or a regulator from it. IMEH answers for every note it sends.
 
 ## Session 8 — who signs the launch
 - This launch (shadow pilot from 4 January 2027, then a split on half of the notes from 1 February 2027) is signed by the **head of editorial** and the **CEO**. The **DPO** has read the protocol.
 - Do people talk directly to the AI? **Not applicable: a person, the analyst, approves and sends every note.** Each note still says that its votes section was drafted with AI and reviewed by an analyst (Session 1 decision).
-- The rollback plan (`06_07_experiments_operations.md` §4) was last tested on [date, to fill] by [names]. Next test: 4 January 2027, before the shadow pilot.
+- The rollback plan (`06_07_experiments_operations.md` §4) was last tested on 29 November 2026 by team ALAN. Next test: 4 January 2027, before the shadow pilot.

@@ -1,3 +1,4 @@
+import os
 import random
 import time
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ from analyste_scrutin.redacteur.consignes import CONSIGNE_STYLE, SCHEMA_FAITS, m
 
 MAX_TOURS = 6
 ESSAIS = 6
+MODES_REDACTION = ("brouillons", "faits", "off")
 
 CONSIGNE_AGENT = """Tu es l'analyste de scrutin de l'Assemblée nationale. On te donne l'identifiant
 d'un scrutin. Ta mission : expliquer ses votes les plus inattendus.
@@ -124,10 +126,17 @@ def generer_contenu(client: Any, **requete: Any) -> types.GenerateContentRespons
     raise AssertionError("inatteignable")
 
 
+def mode_redaction() -> str:
+    # Interrupteur : une valeur inconnue coupe tout plutôt que de laisser passer des brouillons
+    mode = os.getenv("MODE_REDACTION", "brouillons")
+    return mode if mode in MODES_REDACTION else "off"
+
+
 class Agent:
-    def __init__(self, outils: Outils, client: Any | None = None) -> None:
+    def __init__(self, outils: Outils, client: Any | None = None, brouillon: bool = True) -> None:
         self.outils = outils
         self.client = client or client_gemini()
+        self.brouillon = brouillon
 
     @observe(name="gemini", as_type="generation")
     def _gemini(
@@ -229,7 +238,8 @@ class Agent:
                 analyse.appels.append((nom, args))
                 if nom == "rediger":
                     analyse.faits = args.get("faits")
-                    analyse.note = self.rediger(analyse.faits or {})
+                    if self.brouillon:
+                        analyse.note = self.rediger(analyse.faits or {})
                     return analyse
                 retours.append(
                     types.Part.from_function_response(name=nom, response=self.executer(nom, args))

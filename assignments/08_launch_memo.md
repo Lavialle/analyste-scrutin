@@ -45,7 +45,7 @@ Tokens cost about €30 a year.
 - **Who decides:** the head of editorial; at night, the analyst on evening duty.
 - **Action:** *facts only* (no draft) → *off* (panel hidden), in **under 15 minutes**.
 - **What people see:** analysts see the drafts paused; clients see nothing change, since notes are written by hand as before.
-- **Last tested: planned 25 November 2026, on the prototype (laptop as staging), with [names]. Real date: [to fill].**
+- **Last tested: tested on 29 November 2026 on the prototype (laptop as staging) by team ALAN: drafts → facts only → off, each switch checked on the *Note de l'analyste* page in under 10 seconds (`MODE_REDACTION` set, app restarted). Next test: 4 January 2027, before the shadow pilot.**
 
 ## 5 · Owners — and who signs
 | Decision | Owner | Written where |

@@ -104,6 +104,7 @@ cp .env.example .env   # puis remplir
 uv sync                # groupes dev, pipeline, app
 make check             # ruff, mypy, pytest
 make app               # Streamlit sur http://localhost:8501
+MODE_REDACTION=faits make app   # interrupteur : brouillons (défaut) · faits · off
 ```
 
 Le groupe `train` (torch, transformers, peft, trl) ne sert qu'aux étapes GPU : `uv sync --group train`.

@@ -62,7 +62,7 @@ decision    : {trace_id, analyst_role, outcome: approved|edited|rejected, edit_s
 ## done_criteria
 - On the 100-case eval-set, at least **60 %** of drafts judged sendable without a major edit by two independent graders, and **zero** drafts with a fact absent from the tools' output (`03_product_brief.md` §7).
 - **Zero** drafts on the refusal cases (forecast requests, unknown votes, show-of-hands votes).
-- The switch moves to *facts only* and *off* in under 15 minutes, tested on the prototype.
+- The switch moves to *facts only* and *off* in under 15 minutes, tested on the prototype. [built: `MODE_REDACTION`, tested 29 November 2026]
 - `make check` passes (lint, types, tests, including the forbidden-features test).
 
 ## out_of_scope

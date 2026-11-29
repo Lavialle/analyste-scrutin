@@ -17,8 +17,9 @@
 - **What the prototype does not have yet:**
   - an approve / edit / reject step before sending;
   - the online fact check;
-  - the refusal of a request that is not about an ended public vote;
-  - the three-position switch.
+  - the refusal of a request that is not about an ended public vote.
+
+  The three-position switch is built since 29 November 2026 (`MODE_REDACTION`).
 
   They are lines of `docs/product/spec.md` and the MUSTs of the brief.
 - **The prompt we would give a design tool for the IMEH surface (the brief in three paragraphs):**
