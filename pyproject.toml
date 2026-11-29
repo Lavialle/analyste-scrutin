@@ -59,6 +59,8 @@ default-groups = ["dev", "pipeline", "app"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Scripts ponctuels du cours AI Product (evals synthétiques), hors du paquet
+extend-exclude = ["docs/"]
 
 [tool.ruff.lint]
 select = ["E", "F", "B", "I", "UP", "TID"]

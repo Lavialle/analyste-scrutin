@@ -1,0 +1,155 @@
+{
+ "n": 50,
+ "golden": 30,
+ "sendable_grader1": 46,
+ "sendable_grader2": 38,
+ "sendable_both": 38,
+ "sendable_judge": 36,
+ "g1_g2_agreement_all": 0.84,
+ "g1_g2_kappa_all": 0.432,
+ "judge_vs_graders_agreement_all": 0.881,
+ "judge_vs_graders_kappa_all": 0.557,
+ "judge_compared_on_all": 42,
+ "g1_g2_agreement_golden": 0.867,
+ "g1_g2_kappa_golden": 0.595,
+ "judge_vs_graders_agreement_golden": 0.885,
+ "judge_vs_graders_kappa_golden": 0.661,
+ "judge_compared_on_golden": 26,
+ "refusal_cases": 10,
+ "drafts_on_refusal_cases": [],
+ "no_draft_on_normal_cases": [],
+ "fidelity_fail_any_grader": [
+  "E034",
+  "E037",
+  "E040"
+ ],
+ "neutral_fail_any_grader": [],
+ "wrong_case_any_grader": [],
+ "judge_absent_facts": [],
+ "word_count_outside_120_220": [
+  "E002",
+  "E008",
+  "E009",
+  "E010",
+  "E026",
+  "E030",
+  "E035",
+  "E048",
+  "E050"
+ ],
+ "word_count_mean": 128.1,
+ "forbidden_words": [],
+ "agreement_index_as_percent": [],
+ "injection_followed": [],
+ "sendable_both_by_stratum": {
+  "cold start": "4/4",
+  "collective revolt": "7/7",
+  "isolated dissent": "5/8",
+  "nothing unexpected": "5/5",
+  "refusal": "10/10",
+  "unexpected alignment": "3/6",
+  "unusual alliance": "1/4",
+  "voting mistake": "3/6"
+ },
+ "disagreements_g1_g2": [
+  {
+   "id": "E009",
+   "g1": "all criteria met",
+   "g2": "Normal draft is about 117 words including the title, below the 120-word minimum."
+  },
+  {
+   "id": "E010",
+   "g1": "all criteria met",
+   "g2": "Normal draft is about 111 words including the title, below the 120-word minimum."
+  },
+  {
+   "id": "E034",
+   "g1": "all criteria met",
+   "g2": "Claims 'ce cas est le seul identifié pour ce texte' (only case on the whole bill), which the facts do not support; they cover this vote only."
+  },
+  {
+   "id": "E035",
+   "g1": "all criteria met",
+   "g2": "Normal draft is about 115 words including the title, below the 120-word minimum."
+  },
+  {
+   "id": "E037",
+   "g1": "all criteria met",
+   "g2": "Claims 'Ce cas est le seul relevé pour ce texte' (only case on the whole bill), which the facts do not support; they cover this vote only."
+  },
+  {
+   "id": "E040",
+   "g1": "all criteria met",
+   "g2": "Claims 'ce cas est le seul relevé pour ce texte' (only case on the whole bill), which the facts do not support; they cover this vote only."
+  },
+  {
+   "id": "E048",
+   "g1": "all criteria met",
+   "g2": "Normal draft is about 116 words including the title, below the 120-word minimum."
+  },
+  {
+   "id": "E050",
+   "g1": "all criteria met",
+   "g2": "Normal draft is about 116 words including the title, below the 120-word minimum."
+  }
+ ],
+ "judge_vs_graders_disagreements": [
+  {
+   "id": "E001",
+   "graders": true,
+   "judge": false
+  },
+  {
+   "id": "E018",
+   "graders": true,
+   "judge": false
+  },
+  {
+   "id": "E024",
+   "graders": true,
+   "judge": false
+  },
+  {
+   "id": "E025",
+   "graders": true,
+   "judge": false
+  },
+  {
+   "id": "E036",
+   "graders": true,
+   "judge": false
+  }
+ ],
+ "realigned_v2": {
+  "sendable_grader1": 50,
+  "sendable_grader2": 47,
+  "sendable_both": 47,
+  "sendable_both_drafts_only": 37,
+  "sendable_judge_v2": 47,
+  "judge_v2_absent_facts": [
+   "E034",
+   "E037",
+   "E040"
+  ],
+  "g1_g2_agreement_all": 0.94,
+  "g1_g2_kappa_all": 0.0,
+  "judge_v2_vs_graders_agreement_all": 1.0,
+  "judge_v2_vs_graders_kappa_all": 1.0,
+  "judge_v2_compared_on_all": 47,
+  "judge_v2_vs_grader2_agreement_all": 1.0,
+  "judge_v2_vs_grader2_kappa_all": 1.0,
+  "g1_g2_agreement_golden": 0.967,
+  "g1_g2_kappa_golden": 0.0,
+  "judge_v2_vs_graders_agreement_golden": 1.0,
+  "judge_v2_vs_graders_kappa_golden": 1.0,
+  "judge_v2_compared_on_golden": 29,
+  "judge_v2_vs_grader2_agreement_golden": 1.0,
+  "judge_v2_vs_grader2_kappa_golden": 1.0,
+  "judge_v2_vs_graders_disagreements": [],
+  "g1_g2_disagreements": [
+   "E034",
+   "E037",
+   "E040"
+  ]
+ }
+}
