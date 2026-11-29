@@ -37,8 +37,8 @@ Assignments are in [`assignments/`](../../assignments/); supporting documents ar
 | [`docs/product/evals/README.md`](evals/README.md), [`evals/judge_prompt.txt`](evals/judge_prompt.txt) | S5 | guideline and judge v2; agreement measured with **LLM graders (synthetic)** |
 | [`docs/product/evals/eval_set_v0.csv`](evals/eval_set_v0.csv) | S3–S4 | 50 **synthetic** cases (rules, fictional MPs); v1 with real votes to come |
 | [`docs/product/evals/report_v0.md`](evals/report_v0.md), [`evals/run_v0/`](evals/run_v0/) | S4 | done: **synthetic run, LLM-as-a-judge**; 28 of 40 sendable (70 %), 10 of 10 refusals |
-| `assignments/05_metrics.md` | S5 | done |
-| `assignments/06_07_experiments_operations.md` | S6–S7 | done; switch test date to fill |
+| [`assignments/05_metrics.md`](../../assignments/05_metrics.md) | S5 | done |
+| [`assignments/06_07_experiments_operations.md`](../../assignments/06_07_experiments_operations.md) | S6–S7 | done; switch test date to fill |
 | `assignments/08_launch_memo.md` | S8 | done |
 | `/prototype` → `analyste-scrutin` | from S4 | this repository (see the link above) |
 
