@@ -27,7 +27,7 @@ QUOTAS = {
 }
 MOTS_MIN, MOTS_MAX = 90, 260
 INTERDITS = ["vrai vote", "consigne"]
-PART_EVAL = 10  # 1 scrutin sur 10, par hachage de l'uid : stable quand le dataset grossit
+PART_EVAL = 4  # 1 scrutin sur 4, par hachage de l'uid : stable quand le dataset grossit
 
 SCHEMA_VERDICT = {
     "type": "object",

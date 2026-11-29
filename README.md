@@ -76,19 +76,26 @@ La PR-AUC est la métrique principale : avec 3 % de positifs, la ROC-AUC flatte 
 
 ### Rédacteur (pipeline 2)
 
-**Dataset** : distillation de Gemini 3.1 Pro (le « professeur ») vers Phi-3.5-mini. Les faits sont extraits sans LLM (DuckDB), le professeur écrit la note, un juge Gemini Flash rejette les faits absents et les contresens, des contrôles de forme vérifient la longueur et le vocabulaire. 99 notes gardées sur 100, séparées par hachage du scrutin : 93 en train, 6 en éval.
+**Dataset** : distillation de Gemini 3.1 Pro (le « professeur ») vers Phi-3.5-mini. Les faits sont extraits sans LLM (DuckDB), avec la civilité des députés ; le professeur écrit la note, un juge Gemini Flash rejette les faits absents et les contresens, des contrôles de forme vérifient la longueur et le vocabulaire. 147 notes gardées sur 150, séparées par hachage du scrutin (1 sur 4 en éval) : 117 en train, 30 en éval.
 
-**Run du 25/11/2026** (T4, 20 pas d'entraînement, environ 14 min de GPU) : la loss d'entraînement passe de 0,78 à 0,55.
+**Run du 27/11/2026** (`analyste-scrutin-redacteur-20261127125849`, T4, 50 min de pipeline) :
 
-| Sur les 6 notes d'éval | Base | LoRA |
+| Sur les 30 notes d'éval | Base | LoRA |
 | --- | --- | --- |
-| Fidèles aux faits (juge) | 1/6 | **3/6** |
-| Forme correcte | 6/6 | 6/6 |
-| Mots en moyenne | 216 | 201 |
+| **Gardées** (fidèles et bien formées) | 1/30 (3 %) | **15/30 (50 %)** |
+| Fidèles aux faits (juge) | 1/30 | 16/30 |
+| Forme correcte | 22/30 | 28/30 |
+| Mots en moyenne | 227 | 193 |
 
-**Barrière 2** : le LoRA doit battre la base **et** atteindre 60 % de notes fidèles. Il bat la base mais reste à 50 % : il n'entre pas au Model Registry.
+**L'apport du LoRA est net.** Sur les mêmes 30 entrées, le LoRA réussit 14 notes que la base rate, et la base aucune que le LoRA rate (McNemar exact, p ≈ 1e-4).
 
-Ce résultat est à lire avec prudence : avec 6 exemples, une note vaut 17 points et l'intervalle de confiance à 95 % autour de 3/6 couvre à peu près [12 % ; 88 %]. Les erreurs restantes du LoRA sont précises (genre d'un député deviné, statut d'une mise au point, attente du modèle mal reformulée) là où la base invente des noms de groupes ou de numéros d'amendements.
+**Barrière 2** : le LoRA doit battre la base **et** garder au moins 60 % de ses notes. Il bat la base mais reste à 50 %, intervalle de confiance à 95 % (Wilson) [33 % ; 67 %] : il n'entre pas au Model Registry. Le plancher n'est ni atteint ni exclu.
+
+Les rejets restants du LoRA : genre mal accordé (4 notes), chiffres du modèle mal attribués (dissidents attendus, indice d'accord), mise au point mal lue, un cas inventé, deux notes au-delà de 260 mots.
+
+Les 4 erreurs de genre portent toutes sur des exemples dont les faits n'ont pas la civilité : les 100 premiers exemples ont été générés avant son ajout (37 exemples de train sur 117 et 11 d'éval sur 30 l'ont). Sur l'éval, le LoRA garde 9 notes sur 11 avec la civilité, 6 sur 19 sans (test exact de Fisher, p ≈ 0,02). À confirmer : les deux groupes viennent de lots de génération différents. La base, elle, invente des noms de groupes ou de numéros d'amendements.
+
+Un premier run sur 6 exemples d'éval (25/11 : base 1/6, LoRA 3/6) ne permettait pas de conclure : une note y valait 17 points.
 
 ## Démarrage
 
@@ -150,12 +157,14 @@ La CI (GitHub Actions) lance ruff, mypy et pytest à chaque push sur `main` et s
 | 17/11 | Toutes les API Vertex répondent `403 : There are issues with your billing account` (compte de facturation de l'école) | Dataset arrêté à 100 notes sur 430 prévues ; repli Gemini pour la rédaction |
 | 24/11 | Premier run du LoRA : torch ne voit pas le T4 et entraîne sur CPU, facturé comme un GPU (0 pas en 50 min) | Vertex monte le pilote dans `/usr/local/nvidia/lib64` sans l'ajouter au chemin de l'image slim : `LD_LIBRARY_PATH` posé sur les tâches GPU, vérifié par un job de test sur T4 ; les composants GPU échouent désormais tout de suite sans CUDA |
 | 25/11 | L'étape d'évaluation (CPU) plante sur `No module named 'torch'` | Elle importait un utilitaire depuis le module GPU ; import déplacé vers un module CPU |
+| 27/11 | Avec 30 exemples d'éval, la génération base/LoRA sature le T4 (`CUDA out of memory`) | 7,6 Go de poids fp16 et ~0,4 Mo de cache KV par jeton : lots de 8 ramenés à 4 |
 | — | Le cache KFP est invalidé à chaque commit, puisque le wheel change | Deux pipelines séparés : réessayer le LoRA ne relance pas 45 min de CPU |
 | — | Quota GPU : pas de L4 | T4, donc LoRA en fp16 (le T4 n'a pas de bf16) |
 
 ## Limites
 
 - Seuls les scrutins publics sont nominatifs : biais de sélection vers les votes importants ou disputés.
-- L'éval du rédacteur (6 exemples) ne permet pas de conclure entre base et LoRA.
+- L'éval du rédacteur compte 30 exemples : assez pour montrer l'apport du LoRA, pas pour situer son taux par rapport au plancher de 60 %.
+- La fidélité est jugée par un LLM (Gemini Flash), sans relecture humaine.
 - Streamlit tourne en local, pas sur Cloud Run.
 - L'endpoint n'a pas de _scale-to-zero_ : il est déployé pour la démo puis supprimé.

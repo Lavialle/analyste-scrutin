@@ -48,7 +48,8 @@ class Outils:
             return {"erreur": f"scrutin inconnu : {scrutin_uid}"}
         votes = self._lignes(
             """
-            SELECT d.prenom || ' ' || d.nom AS depute, s.depute_id, b.sigle AS groupe, s.groupe_ref,
+            SELECT d.civ || ' ' || d.prenom || ' ' || d.nom AS depute,
+                   s.depute_id, b.sigle AS groupe, s.groupe_ref,
                    s.vote, s.position_groupe, round(s.p_dissidence::DOUBLE, 3) AS p_dissidence,
                    round(s.surprise::DOUBLE, 2) AS surprise, s.sens, s.mise_au_point
             FROM surprises s
@@ -142,14 +143,15 @@ class Outils:
     def mises_au_point(self, scrutin_uid: str) -> dict[str, Any]:
         lignes = self._lignes(
             """
-            SELECT d.prenom || ' ' || d.nom AS depute, m.acteur_ref AS depute_id, b.sigle AS groupe,
+            SELECT d.civ || ' ' || d.prenom || ' ' || d.nom AS depute,
+                   m.acteur_ref AS depute_id, b.sigle AS groupe,
                    l.vote AS vote_enregistre, m.position AS position_voulue,
                    l.position_groupe, m.dysfonctionnement
             FROM mises_au_point_an m
             LEFT JOIN deputes d ON d.id = m.acteur_ref
             LEFT JOIN labels l ON l.scrutin_uid = m.scrutin_uid AND l.depute_id = m.acteur_ref
             LEFT JOIN blocs b ON b.groupe_ref = l.groupe_ref AND b.legislature = l.legislature
-            WHERE m.scrutin_uid = ? ORDER BY groupe, depute
+            WHERE m.scrutin_uid = ? ORDER BY groupe, d.prenom, d.nom
             """,
             [scrutin_uid],
         )
@@ -181,7 +183,8 @@ class Outils:
                 SELECT depute_id FROM surprises
                 WHERE scrutin_uid = ? AND sens = 'dissidence' ORDER BY rang_scrutin LIMIT 5
             )
-            SELECT d.prenom || ' ' || d.nom AS depute, top.depute_id,
+            SELECT d.civ || ' ' || d.prenom || ' ' || d.nom AS depute,
+                   top.depute_id,
                    count(l.scrutin_uid) AS votes_sur_le_texte,
                    coalesce(sum(l.dissident), 0)::INT AS dissidences_sur_le_texte
             FROM top LEFT JOIN deputes d ON d.id = top.depute_id
@@ -225,10 +228,11 @@ class Outils:
         )
         dissidents = self._lignes(
             """
-            SELECT d.prenom || ' ' || d.nom AS depute, l.depute_id, l.vote, l.mise_au_point
+            SELECT d.civ || ' ' || d.prenom || ' ' || d.nom AS depute,
+                   l.depute_id, l.vote, l.mise_au_point
             FROM labels l LEFT JOIN deputes d ON d.id = l.depute_id
             WHERE l.scrutin_uid = ? AND l.groupe_ref = ? AND l.dissident = 1 AND NOT l.exclu
-            ORDER BY depute
+            ORDER BY d.prenom, d.nom
             """,
             [scrutin_uid, groupe_ref],
         )

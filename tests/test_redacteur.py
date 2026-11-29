@@ -17,10 +17,12 @@ def test_faits_erreur_de_vote_et_vote_attendu(outils: Outils) -> None:
     assert faits is not None
     assert faits["scrutin"]["uid"] == "S3" and faits["scrutin"]["date"] == "2025-03-03"
     erreur = faits["cas"][0]
-    assert erreur["type"] == "erreur_de_vote" and erreur["deputes"] == ["Ben X"]
+    assert erreur["type"] == "erreur_de_vote" and erreur["deputes"] == ["M. Ben X"]
     assert any("mise au point" in e for e in erreur["elements"])
     # La mise au point couvre B : il n'est pas repris en dissidence isolée
-    assert all(c["type"] != "dissidence_isolee" or c["deputes"] != ["Ben X"] for c in faits["cas"])
+    assert all(
+        c["type"] != "dissidence_isolee" or c["deputes"] != ["M. Ben X"] for c in faits["cas"]
+    )
 
 
 def test_faits_absents_sans_surprise(outils: Outils) -> None:
