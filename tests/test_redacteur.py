@@ -101,7 +101,7 @@ def test_exemple_chat_consigne_courte() -> None:
 def test_reessaie_apres_un_429(monkeypatch: Any) -> None:
     from google.genai import errors
 
-    import analyste_scrutin.redacteur.dataset as module
+    import analyste_scrutin.agent.agent as module
 
     monkeypatch.setattr(module.time, "sleep", lambda _: None)
     appels = []
